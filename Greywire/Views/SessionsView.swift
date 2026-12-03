@@ -423,7 +423,8 @@ struct SessionDetailView: View {
                 GreywireCard {
                     VStack(spacing: 12) {
                         if let recordedAt = session.recordedAt {
-                            metadataRow(label: "Recorded", value: formatDate(recordedAt))
+                            // Recording date is stored as UTC midnight, so show in UTC
+                            metadataRow(label: "Recorded", value: formatDate(recordedAt, useUTC: true))
                         }
 
                         if let uploadedAt = session.uploadedAt {
@@ -504,7 +505,8 @@ struct SessionDetailView: View {
         }
     }
 
-    private func formatDate(_ dateStr: String) -> String {
+    /// Format a backend timestamp for display. Backend dates come as UTC.
+    private func formatDate(_ dateStr: String, useUTC: Bool = false) -> String {
         // Try ISO8601 with time
         let isoFormatter = ISO8601DateFormatter()
         isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -519,6 +521,7 @@ struct SessionDetailView: View {
         if date == nil {
             let dateFormatter = DateFormatter()
             dateFormatter.dateFormat = "yyyy-MM-dd"
+            dateFormatter.timeZone = TimeZone(identifier: "UTC")
             date = dateFormatter.date(from: dateStr)
         }
 
@@ -526,6 +529,12 @@ struct SessionDetailView: View {
 
         let outputFormatter = DateFormatter()
         outputFormatter.dateFormat = "MMM d, yyyy"
+        // For calendar dates (like recorded_at), show in UTC since the backend
+        // stores them as midnight UTC. Otherwise local time would show the wrong day
+        // for users west of UTC.
+        if useUTC {
+            outputFormatter.timeZone = TimeZone(identifier: "UTC")
+        }
         return outputFormatter.string(from: date)
     }
 }

@@ -3,10 +3,12 @@ import SwiftUI
 /// The Profile tab showing the user's profile.
 struct ProfileView: View {
     @State private var viewModel = ProfileViewModel()
+    @State private var showEditProfile = false
     let onLogout: () -> Void
     let onSessionExpired: () -> Void
 
     var body: some View {
+        NavigationStack {
         VStack(spacing: 0) {
             TabTopBar(title: "Profile")
 
@@ -30,6 +32,13 @@ struct ProfileView: View {
 
                         if let profile = viewModel.profile {
                             profileContent(profile)
+
+                            // Edit profile button
+                            GreywireGhostButton(
+                                title: "Edit profile",
+                                action: { showEditProfile = true }
+                            )
+                            .accessibilityIdentifier("edit-profile-button")
                         }
 
                         Spacer().frame(height: 32)
@@ -52,6 +61,16 @@ struct ProfileView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.greywireBg)
         .accessibilityIdentifier("profile-screen")
+        .navigationDestination(isPresented: $showEditProfile) {
+            ProfileEditView(
+                onSaved: {
+                    showEditProfile = false
+                    Task { await viewModel.load() }
+                },
+                onSessionExpired: onSessionExpired
+            )
+        }
+        }
         .task {
             await viewModel.load()
         }

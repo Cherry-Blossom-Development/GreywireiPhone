@@ -442,6 +442,17 @@ struct ProfileResponse: Decodable, Sendable {
     let user: Profile
 }
 
+struct ProfileUpdate: Encodable, Sendable {
+    let firstName: String
+    let lastName: String
+    let bio: String?
+    let workBio: String?
+}
+
+struct ProfileUpdateResponse: Decodable, Sendable {
+    let message: String?
+}
+
 // MARK: - Auth Result
 
 enum AuthResult<T: Sendable>: Sendable {

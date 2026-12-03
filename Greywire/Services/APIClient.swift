@@ -212,6 +212,11 @@ actor APIClient {
         await get("/api/profile", authenticated: true)
     }
 
+    func updateProfile(firstName: String, lastName: String, bio: String?, workBio: String?) async -> AuthResult<ProfileUpdateResponse> {
+        let update = ProfileUpdate(firstName: firstName, lastName: lastName, bio: bio, workBio: workBio)
+        return await put("/api/profile", body: update, authenticated: true)
+    }
+
     /// Uploads a session recording. The server transcodes before answering, so this can take a while.
     func uploadSession(
         fileURL: URL,
@@ -353,6 +358,10 @@ actor APIClient {
 
     private func delete<T: Decodable>(_ path: String, authenticated: Bool = false) async -> AuthResult<T> {
         await request(path, method: "DELETE", body: nil as EmptyBody?, authenticated: authenticated)
+    }
+
+    private func put<T: Decodable, B: Encodable>(_ path: String, body: B, authenticated: Bool = false) async -> AuthResult<T> {
+        await request(path, method: "PUT", body: body, authenticated: authenticated)
     }
 
     private func request<T: Decodable, B: Encodable>(

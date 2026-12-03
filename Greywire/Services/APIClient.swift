@@ -206,6 +206,12 @@ actor APIClient {
         return await get(path, authenticated: true)
     }
 
+    // MARK: - Profile
+
+    func getProfile() async -> AuthResult<ProfileResponse> {
+        await get("/api/profile", authenticated: true)
+    }
+
     /// Uploads a session recording. The server transcodes before answering, so this can take a while.
     func uploadSession(
         fileURL: URL,

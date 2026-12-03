@@ -1,0 +1,300 @@
+import SwiftUI
+
+/// The Profile tab showing the user's profile.
+struct ProfileView: View {
+    @State private var viewModel = ProfileViewModel()
+    let onLogout: () -> Void
+    let onSessionExpired: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TabTopBar(title: "Profile")
+
+            if viewModel.profile == nil && viewModel.isLoading {
+                Spacer()
+                ProgressView()
+                    .tint(Color.greywireCopper)
+                Spacer()
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Spacer().frame(height: 24)
+
+                        if let error = viewModel.errorMessage {
+                            Text(error)
+                                .font(.greywireBody)
+                                .foregroundStyle(Color.red)
+                                .accessibilityIdentifier("profile-error")
+                            Spacer().frame(height: 16)
+                        }
+
+                        if let profile = viewModel.profile {
+                            profileContent(profile)
+                        }
+
+                        Spacer().frame(height: 32)
+
+                        // Sign out button
+                        GreywireGhostButton(title: "Sign out", action: onLogout)
+                            .accessibilityIdentifier("logout-button")
+
+                        Spacer().frame(height: 24)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: 632, alignment: .center)
+                    .frame(maxWidth: .infinity)
+                }
+                .refreshable {
+                    await viewModel.load(refreshing: true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.greywireBg)
+        .accessibilityIdentifier("profile-screen")
+        .task {
+            await viewModel.load()
+        }
+        .onChange(of: viewModel.sessionExpired) { _, expired in
+            if expired {
+                onSessionExpired()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func profileContent(_ profile: Profile) -> some View {
+        // Header: photo, name, handle, member since, friends
+        profileHeader(profile)
+        Spacer().frame(height: 32)
+
+        // About section
+        aboutSection(profile)
+
+        // Musician Profile section (Greywire only)
+        if let musician = profile.musician {
+            musicianSection(musician)
+        }
+
+        // Details section
+        detailsSection(profile)
+    }
+
+    private func profileHeader(_ profile: Profile) -> some View {
+        HStack(alignment: .center, spacing: 16) {
+            ProfileAvatar(photoPath: profile.photoPath, name: profile.displayName, size: 80)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(profile.displayName)
+                    .font(.greywireHeadline)
+                    .foregroundStyle(Color.greywireText)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("profile-name")
+
+                Text("@\(profile.handle)")
+                    .font(.greywireMonoSmall)
+                    .foregroundStyle(Color.greywireMuted)
+                    .accessibilityIdentifier("profile-handle")
+
+                Spacer().frame(height: 2)
+
+                // Member since and friend count
+                let parts: [String] = [
+                    profile.createdAt.flatMap { memberSince($0) }.map { "Member since \($0)" },
+                    profile.friendCount.map { "\($0) \($0 == 1 ? "friend" : "friends")" }
+                ].compactMap { $0 }
+
+                if !parts.isEmpty {
+                    Text(parts.joined(separator: " · "))
+                        .font(.greywireCaption)
+                        .foregroundStyle(Color.greywireMuted)
+                }
+            }
+        }
+        .accessibilityIdentifier("profile-header")
+    }
+
+    private func aboutSection(_ profile: Profile) -> some View {
+        Group {
+            Eyebrow("About")
+            GreywireCard {
+                // Show musician-only note if applicable
+                if profile.musician?.musicianOnly == true {
+                    Text("Hidden from others on Greywire while you show only your Musician Profile.")
+                        .font(.greywireCaption)
+                        .foregroundStyle(Color.greywireMuted)
+                    Spacer().frame(height: 12)
+                }
+
+                if isBlankHtml(profile.bio) {
+                    Text("No bio yet.")
+                        .font(.greywireBody)
+                        .foregroundStyle(Color.greywireMuted)
+                } else {
+                    HtmlText(html: profile.bio!)
+                }
+            }
+            .accessibilityIdentifier("profile-about")
+            Spacer().frame(height: 32)
+        }
+    }
+
+    @ViewBuilder
+    private func musicianSection(_ musician: MusicianProfile) -> some View {
+        Eyebrow("Musician profile")
+        GreywireCard {
+            if musician.musicianOnly == true {
+                StatusPill(text: "Musician profile only", dotColor: .greywireSignal)
+                Spacer().frame(height: 12)
+            }
+
+            if isBlankHtml(musician.bio) {
+                Text("No music bio yet.")
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireMuted)
+            } else {
+                HtmlText(html: musician.bio!)
+            }
+        }
+        .accessibilityIdentifier("musician-profile")
+        Spacer().frame(height: 24)
+
+        // Instruments
+        Eyebrow("Instruments")
+        GreywireCard {
+            if let instruments = musician.instruments, !instruments.isEmpty {
+                ForEach(Array(instruments.enumerated()), id: \.element.id) { index, instrument in
+                    if index > 0 {
+                        Divider()
+                            .background(Color.greywireLine)
+                            .padding(.vertical, 12)
+                    }
+                    instrumentRow(instrument)
+                }
+            } else {
+                Text("No instruments yet.")
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireMuted)
+            }
+        }
+        .accessibilityIdentifier("profile-instruments")
+        Spacer().frame(height: 24)
+
+        // Bands
+        Eyebrow("Bands")
+        GreywireCard {
+            if let bands = musician.bands, !bands.isEmpty {
+                ForEach(Array(bands.enumerated()), id: \.element.id) { index, band in
+                    if index > 0 {
+                        Divider()
+                            .background(Color.greywireLine)
+                            .padding(.vertical, 12)
+                    }
+                    bandRow(band)
+                }
+            } else {
+                Text("No bands yet.")
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireMuted)
+            }
+        }
+        .accessibilityIdentifier("profile-bands")
+        Spacer().frame(height: 32)
+    }
+
+    private func instrumentRow(_ instrument: ProfileInstrument) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Text(instrument.name)
+                    .font(.greywireTitle)
+                    .foregroundStyle(Color.greywireText)
+
+                if instrument.isPrimary == true {
+                    StatusPill(text: "Main")
+                }
+            }
+
+            if !instrument.details.isEmpty {
+                Text(instrument.details)
+                    .font(.greywireCaption)
+                    .foregroundStyle(Color.greywireMuted)
+            }
+        }
+        .accessibilityIdentifier("profile-instrument-\(instrument.id)")
+    }
+
+    private func bandRow(_ band: ProfileBand) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(band.bandName)
+                .font(.greywireTitle)
+                .foregroundStyle(Color.greywireText)
+
+            let details = [band.role, band.years.isEmpty ? nil : band.years]
+                .compactMap { $0 }
+                .joined(separator: " · ")
+
+            if !details.isEmpty {
+                Text(details)
+                    .font(.greywireCaption)
+                    .foregroundStyle(Color.greywireMuted)
+            }
+        }
+        .accessibilityIdentifier("profile-band-\(band.id)")
+    }
+
+    private func detailsSection(_ profile: Profile) -> some View {
+        Group {
+            Eyebrow("Details")
+            GreywireCard {
+                VStack(spacing: 12) {
+                    if let email = profile.email {
+                        detailRow(label: "Email", value: email)
+                    }
+
+                    detailRow(
+                        label: "First name",
+                        value: profile.firstName?.isEmpty == false ? profile.firstName! : "Not set"
+                    )
+
+                    detailRow(
+                        label: "Last name",
+                        value: profile.lastName?.isEmpty == false ? profile.lastName! : "Not set"
+                    )
+                }
+            }
+            .accessibilityIdentifier("profile-details")
+        }
+    }
+
+    private func detailRow(label: String, value: String) -> some View {
+        HStack {
+            Text(label)
+                .font(.greywireBody)
+                .foregroundStyle(Color.greywireMuted)
+            Spacer()
+            Text(value)
+                .font(.greywireMonoSmall)
+                .foregroundStyle(Color.greywireText)
+        }
+    }
+}
+
+// MARK: - Tab Top Bar
+
+private struct TabTopBar: View {
+    let title: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(title)
+                .font(.greywireTitle)
+                .foregroundStyle(Color.greywireText)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 12)
+
+            Rectangle()
+                .fill(Color.greywireLine)
+                .frame(height: 1)
+        }
+    }
+}

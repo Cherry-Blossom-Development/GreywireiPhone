@@ -41,12 +41,15 @@ struct MainTabView: View {
                 case .friends:
                     FriendsView(onSessionExpired: onSessionExpired)
                 case .profile:
-                    ProfileTabView(username: homeViewModel.username) {
-                        Task {
-                            await homeViewModel.logout()
-                            onLogout()
-                        }
-                    }
+                    ProfileView(
+                        onLogout: {
+                            Task {
+                                await homeViewModel.logout()
+                                onLogout()
+                            }
+                        },
+                        onSessionExpired: onSessionExpired
+                    )
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -361,6 +361,87 @@ struct PracticeSuggestions: Decodable, Sendable {
     let commonNames: [String]?
 }
 
+// MARK: - Profile Models
+
+/// A user's profile.
+struct Profile: Decodable, Sendable {
+    let id: Int
+    let handle: String
+    let firstName: String?
+    let lastName: String?
+    let email: String?
+    let bio: String?
+    /// Prosaurus work bio (sent back unchanged on updates).
+    let workBio: String?
+    /// Photo path served at /api/uploads/<path>
+    let photoPath: String?
+    let createdAt: String?
+    let friendCount: Int?
+    /// Greywire musician profile (only on Greywire).
+    let musician: MusicianProfile?
+
+    var displayName: String {
+        let name = [firstName, lastName].compactMap { $0 }.joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? handle : name
+    }
+}
+
+/// The Greywire musician profile.
+struct MusicianProfile: Decodable, Sendable {
+    let bio: String?
+    let musicianOnly: Bool?
+    let instruments: [ProfileInstrument]?
+    let bands: [ProfileBand]?
+}
+
+/// An instrument on the user's profile.
+struct ProfileInstrument: Decodable, Identifiable, Sendable {
+    let id: Int
+    let instrumentId: Int
+    let name: String
+    let skillLevel: String?
+    let yearsPlaying: Int?
+    let isPrimary: Bool?
+
+    var details: String {
+        var parts: [String] = []
+        if let level = skillLevel {
+            parts.append(level.capitalized)
+        }
+        if let years = yearsPlaying {
+            parts.append("\(years) \(years == 1 ? "year" : "years")")
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// A band on the user's profile (band history, not Greywire bands).
+struct ProfileBand: Decodable, Identifiable, Sendable {
+    let id: Int
+    let bandName: String
+    let role: String?
+    let startYear: Int?
+    let endYear: Int?
+    let isCurrent: Bool?
+
+    var years: String {
+        let current = isCurrent ?? false
+        switch (current, startYear, endYear) {
+        case (true, let start?, _): return "\(start) – Present"
+        case (true, nil, _): return "Current"
+        case (false, let start?, let end?) where start == end: return "\(start)"
+        case (false, let start?, let end?): return "\(start) – \(end)"
+        case (false, let start?, nil): return "From \(start)"
+        case (false, nil, let end?): return "Until \(end)"
+        default: return ""
+        }
+    }
+}
+
+struct ProfileResponse: Decodable, Sendable {
+    let user: Profile
+}
+
 // MARK: - Auth Result
 
 enum AuthResult<T: Sendable>: Sendable {

@@ -217,6 +217,11 @@ actor APIClient {
         return await put("/api/profile", body: update, authenticated: true)
     }
 
+    func updateMusicianProfile(bio: String, musicianOnly: Bool) async -> AuthResult<MusicianUpdateResponse> {
+        let update = MusicianUpdate(bio: bio, musicianOnly: musicianOnly)
+        return await put("/api/profile/musician", body: update, authenticated: true)
+    }
+
     /// Uploads a session recording. The server transcodes before answering, so this can take a while.
     func uploadSession(
         fileURL: URL,

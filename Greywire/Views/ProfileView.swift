@@ -174,6 +174,43 @@ struct ProfileView: View {
             } else {
                 HtmlText(html: musician.bio!)
             }
+
+            Divider()
+                .background(Color.greywireLine)
+                .padding(.vertical, 12)
+
+            // Musician-only toggle
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Show only my Musician Profile")
+                        .font(.greywireTitle)
+                        .foregroundStyle(Color.greywireText)
+
+                    Text("Others on Greywire see your music bio, instruments and bands, but not your About section.")
+                        .font(.greywireCaption)
+                        .foregroundStyle(Color.greywireMuted)
+                }
+
+                Spacer()
+
+                Toggle("", isOn: Binding(
+                    get: { musician.musicianOnly ?? false },
+                    set: { newValue in
+                        Task { await viewModel.setMusicianOnly(newValue) }
+                    }
+                ))
+                .toggleStyle(SwitchToggleStyle(tint: Color.greywireCopper))
+                .disabled(viewModel.isSavingMusician)
+                .accessibilityIdentifier("musician-only-switch")
+            }
+
+            if let error = viewModel.musicianError {
+                Spacer().frame(height: 12)
+                Text(error)
+                    .font(.greywireCaption)
+                    .foregroundStyle(Color.red)
+                    .accessibilityIdentifier("musician-error")
+            }
         }
         .accessibilityIdentifier("musician-profile")
         Spacer().frame(height: 24)

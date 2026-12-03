@@ -453,6 +453,15 @@ struct ProfileUpdateResponse: Decodable, Sendable {
     let message: String?
 }
 
+struct MusicianUpdate: Encodable, Sendable {
+    let bio: String
+    let musicianOnly: Bool
+}
+
+struct MusicianUpdateResponse: Decodable, Sendable {
+    let musician: MusicianProfile?
+}
+
 // MARK: - Auth Result
 
 enum AuthResult<T: Sendable>: Sendable {

@@ -222,6 +222,20 @@ actor APIClient {
         return await put("/api/profile/musician", body: update, authenticated: true)
     }
 
+    func addInstrument(instrumentId: Int, skillLevel: String?, yearsPlaying: Int?, isPrimary: Bool) async -> AuthResult<MusicianUpdateResponse> {
+        let update = InstrumentAdd(instrumentId: instrumentId, skillLevel: skillLevel, yearsPlaying: yearsPlaying, isPrimary: isPrimary)
+        return await post("/api/profile/musician/instruments", body: update, authenticated: true)
+    }
+
+    func updateInstrument(id: Int, skillLevel: String?, yearsPlaying: Int?, isPrimary: Bool) async -> AuthResult<MusicianUpdateResponse> {
+        let update = InstrumentUpdate(skillLevel: skillLevel, yearsPlaying: yearsPlaying, isPrimary: isPrimary)
+        return await put("/api/profile/musician/instruments/\(id)", body: update, authenticated: true)
+    }
+
+    func removeInstrument(id: Int) async -> AuthResult<MusicianUpdateResponse> {
+        await delete("/api/profile/musician/instruments/\(id)", authenticated: true)
+    }
+
     /// Uploads a session recording. The server transcodes before answering, so this can take a while.
     func uploadSession(
         fileURL: URL,

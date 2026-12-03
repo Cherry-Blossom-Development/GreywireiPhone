@@ -462,6 +462,19 @@ struct MusicianUpdateResponse: Decodable, Sendable {
     let musician: MusicianProfile?
 }
 
+struct InstrumentAdd: Encodable, Sendable {
+    let instrumentId: Int
+    let skillLevel: String?
+    let yearsPlaying: Int?
+    let isPrimary: Bool
+}
+
+struct InstrumentUpdate: Encodable, Sendable {
+    let skillLevel: String?
+    let yearsPlaying: Int?
+    let isPrimary: Bool
+}
+
 // MARK: - Auth Result
 
 enum AuthResult<T: Sendable>: Sendable {

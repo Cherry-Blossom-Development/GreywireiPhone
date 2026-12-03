@@ -4,6 +4,8 @@ import SwiftUI
 struct ProfileView: View {
     @State private var viewModel = ProfileViewModel()
     @State private var showEditProfile = false
+    @State private var editInstrumentId: Int?
+    @State private var showAddInstrument = false
     let onLogout: () -> Void
     let onSessionExpired: () -> Void
 
@@ -65,6 +67,26 @@ struct ProfileView: View {
             ProfileEditView(
                 onSaved: {
                     showEditProfile = false
+                    Task { await viewModel.load() }
+                },
+                onSessionExpired: onSessionExpired
+            )
+        }
+        .navigationDestination(item: $editInstrumentId) { instrumentId in
+            ProfileInstrumentView(
+                rowId: instrumentId,
+                onDone: {
+                    editInstrumentId = nil
+                    Task { await viewModel.load() }
+                },
+                onSessionExpired: onSessionExpired
+            )
+        }
+        .navigationDestination(isPresented: $showAddInstrument) {
+            ProfileInstrumentView(
+                rowId: nil,
+                onDone: {
+                    showAddInstrument = false
                     Task { await viewModel.load() }
                 },
                 onSessionExpired: onSessionExpired
@@ -226,12 +248,23 @@ struct ProfileView: View {
                             .padding(.vertical, 12)
                     }
                     instrumentRow(instrument)
+                        .onTapGesture {
+                            editInstrumentId = instrument.id
+                        }
                 }
             } else {
                 Text("No instruments yet.")
                     .font(.greywireBody)
                     .foregroundStyle(Color.greywireMuted)
             }
+
+            Spacer().frame(height: 16)
+
+            GreywireGhostButton(
+                title: "Add instrument",
+                action: { showAddInstrument = true }
+            )
+            .accessibilityIdentifier("add-instrument-button")
         }
         .accessibilityIdentifier("profile-instruments")
         Spacer().frame(height: 24)
@@ -259,23 +292,32 @@ struct ProfileView: View {
     }
 
     private func instrumentRow(_ instrument: ProfileInstrument) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
-                Text(instrument.name)
-                    .font(.greywireTitle)
-                    .foregroundStyle(Color.greywireText)
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text(instrument.name)
+                        .font(.greywireTitle)
+                        .foregroundStyle(Color.greywireText)
 
-                if instrument.isPrimary == true {
-                    StatusPill(text: "Main")
+                    if instrument.isPrimary == true {
+                        StatusPill(text: "Main")
+                    }
+                }
+
+                if !instrument.details.isEmpty {
+                    Text(instrument.details)
+                        .font(.greywireCaption)
+                        .foregroundStyle(Color.greywireMuted)
                 }
             }
 
-            if !instrument.details.isEmpty {
-                Text(instrument.details)
-                    .font(.greywireCaption)
-                    .foregroundStyle(Color.greywireMuted)
-            }
+            Spacer()
+
+            Image(systemName: "pencil")
+                .font(.caption)
+                .foregroundStyle(Color.greywireMuted)
         }
+        .contentShape(Rectangle())
         .accessibilityIdentifier("profile-instrument-\(instrument.id)")
     }
 

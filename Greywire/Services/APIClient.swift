@@ -182,8 +182,157 @@ actor APIClient {
     }
 
     /// Get the stream URL for a session (requires auth headers when fetching)
-    func getSessionStreamURL(id: Int) -> URL? {
+    nonisolated func getSessionStreamURL(id: Int) -> URL? {
         URL(string: "\(Config.baseURL)/api/sessions/\(id)/stream")
+    }
+
+    func deleteSession(id: Int) async -> AuthResult<DeleteSessionResponse> {
+        await delete("/api/sessions/\(id)", authenticated: true)
+    }
+
+    func getBands() async -> AuthResult<BandsListResponse> {
+        await get("/api/bands", authenticated: true)
+    }
+
+    func getInstruments() async -> AuthResult<InstrumentsListResponse> {
+        await get("/api/instruments", authenticated: true)
+    }
+
+    func getPracticeSuggestions(bandId: Int?) async -> AuthResult<PracticeSuggestions> {
+        var path = "/api/sessions/practice-suggestions"
+        if let bandId {
+            path += "?bandId=\(bandId)"
+        }
+        return await get(path, authenticated: true)
+    }
+
+    /// Uploads a session recording. The server transcodes before answering, so this can take a while.
+    func uploadSession(
+        fileURL: URL,
+        name: String,
+        sessionType: String,
+        recordedAt: String?,
+        bandId: Int?,
+        instrumentId: Int?
+    ) async -> AuthResult<SessionUploadResponse> {
+        guard let url = URL(string: Config.baseURL + "/api/sessions") else {
+            return .error("Invalid URL")
+        }
+
+        guard let token = await KeychainManager.shared.getToken() else {
+            return .error("Not authenticated", unauthorized: true)
+        }
+
+        // Read file data
+        let fileData: Data
+        do {
+            fileData = try Data(contentsOf: fileURL)
+        } catch {
+            return .error("Couldn't read the file")
+        }
+
+        // Build multipart form data
+        let boundary = UUID().uuidString
+        var body = Data()
+
+        // Audio file field
+        let fileName = fileURL.lastPathComponent
+        let mimeType = mimeTypeForPath(fileName)
+
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"audio\"; filename=\"\(fileName)\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
+        body.append(fileData)
+        body.append("\r\n".data(using: .utf8)!)
+
+        // Name field
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"name\"\r\n\r\n".data(using: .utf8)!)
+        body.append("\(name)\r\n".data(using: .utf8)!)
+
+        // Session type field
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"session_type\"\r\n\r\n".data(using: .utf8)!)
+        body.append("\(sessionType)\r\n".data(using: .utf8)!)
+
+        // Recorded at field (optional)
+        if let recordedAt {
+            body.append("--\(boundary)\r\n".data(using: .utf8)!)
+            body.append("Content-Disposition: form-data; name=\"recorded_at\"\r\n\r\n".data(using: .utf8)!)
+            body.append("\(recordedAt)\r\n".data(using: .utf8)!)
+        }
+
+        // Band ID field (optional)
+        if let bandId {
+            body.append("--\(boundary)\r\n".data(using: .utf8)!)
+            body.append("Content-Disposition: form-data; name=\"band_id\"\r\n\r\n".data(using: .utf8)!)
+            body.append("\(bandId)\r\n".data(using: .utf8)!)
+        }
+
+        // Instrument ID field (optional)
+        if let instrumentId {
+            body.append("--\(boundary)\r\n".data(using: .utf8)!)
+            body.append("Content-Disposition: form-data; name=\"instrument_id\"\r\n\r\n".data(using: .utf8)!)
+            body.append("\(instrumentId)\r\n".data(using: .utf8)!)
+        }
+
+        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("jwtToken=\(token)", forHTTPHeaderField: "Cookie")
+        request.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        request.httpBody = body
+        // Longer timeout for upload + server transcoding
+        request.timeoutInterval = 300
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse else {
+                return .error("Invalid response")
+            }
+
+            if httpResponse.statusCode == 401 {
+                return .error("Unauthorized", unauthorized: true)
+            }
+
+            if httpResponse.statusCode == 402 {
+                if let errorResponse = try? decoder.decode(ErrorResponse.self, from: data),
+                   let message = errorResponse.message {
+                    return .error(message, requiresSubscription: true)
+                }
+                return .error("Subscription required", requiresSubscription: true)
+            }
+
+            guard (200...299).contains(httpResponse.statusCode) else {
+                if let errorResponse = try? decoder.decode(ErrorResponse.self, from: data),
+                   let message = errorResponse.message {
+                    return .error(message)
+                }
+                return .error("Upload failed with status \(httpResponse.statusCode)")
+            }
+
+            let decoded = try decoder.decode(SessionUploadResponse.self, from: data)
+            return .success(decoded)
+        } catch {
+            return .error(error.localizedDescription)
+        }
+    }
+
+    private func mimeTypeForPath(_ path: String) -> String {
+        let ext = (path as NSString).pathExtension.lowercased()
+        switch ext {
+        case "mp3": return "audio/mpeg"
+        case "m4a": return "audio/mp4"
+        case "wav": return "audio/wav"
+        case "flac": return "audio/flac"
+        case "ogg": return "audio/ogg"
+        case "aac": return "audio/aac"
+        default: return "application/octet-stream"
+        }
     }
 
     // MARK: - HTTP Methods

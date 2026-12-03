@@ -70,6 +70,9 @@ final class SessionDetailViewModel {
     var ratingCount: Int?
     var isRating = false
     var errorMessage: String?
+    var isDeleting = false
+    var deleteError: String?
+    var deleted = false
     var sessionExpired = false
 
     init(session: Session) {
@@ -99,6 +102,28 @@ final class SessionDetailViewModel {
                 sessionExpired = true
             } else {
                 errorMessage = message
+            }
+        }
+    }
+
+    func deleteSession() async {
+        guard !isDeleting else { return }
+
+        isDeleting = true
+        deleteError = nil
+
+        let result = await APIClient.shared.deleteSession(id: session.id)
+
+        isDeleting = false
+
+        switch result {
+        case .success:
+            deleted = true
+        case .error(let message, let unauthorized, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                deleteError = message
             }
         }
     }

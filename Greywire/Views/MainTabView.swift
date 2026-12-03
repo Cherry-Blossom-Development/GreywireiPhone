@@ -32,7 +32,10 @@ struct MainTabView: View {
                         onSessionExpired: onSessionExpired
                     )
                 case .sessions:
-                    SessionsView(onSessionExpired: onSessionExpired)
+                    SessionsView(
+                        onSessionExpired: onSessionExpired,
+                        onShowPaywall: { message in showSubscriptionRequired(message: message) }
+                    )
                 case .chat:
                     ChatView(onSessionExpired: onSessionExpired)
                 case .friends:

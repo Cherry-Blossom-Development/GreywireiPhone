@@ -5,7 +5,10 @@ import AVKit
 struct SessionsView: View {
     @State private var viewModel = SessionsViewModel()
     @State private var selectedSession: Session?
+    @State private var selectedSessionIsMine = false
+    @State private var showUpload = false
     let onSessionExpired: () -> Void
+    let onShowPaywall: (String) -> Void
 
     var body: some View {
         NavigationStack {
@@ -53,7 +56,26 @@ struct SessionsView: View {
             .background(Color.greywireBg)
             .accessibilityIdentifier("sessions-screen")
             .navigationDestination(item: $selectedSession) { session in
-                SessionDetailView(session: session, onSessionExpired: onSessionExpired)
+                SessionDetailView(
+                    session: session,
+                    canDelete: selectedSessionIsMine,
+                    onSessionExpired: onSessionExpired,
+                    onDeleted: {
+                        selectedSession = nil
+                        Task { await viewModel.load() }
+                    }
+                )
+            }
+            .navigationDestination(isPresented: $showUpload) {
+                SessionUploadView(
+                    onUploaded: { _ in
+                        showUpload = false
+                        viewModel.selectedSection = .mine
+                        Task { await viewModel.load() }
+                    },
+                    onShowPaywall: onShowPaywall,
+                    onSessionExpired: onSessionExpired
+                )
             }
         }
         .task {
@@ -70,6 +92,10 @@ struct SessionsView: View {
 
     @ViewBuilder
     private var mySessionsContent: some View {
+        // Upload button
+        uploadButton
+        Spacer().frame(height: 16)
+
         if viewModel.mySessions.isEmpty {
             emptyMySessionsCard
         } else {
@@ -79,10 +105,29 @@ struct SessionsView: View {
             ForEach(viewModel.mySessions) { session in
                 SessionRow(session: session, showUploader: false) {
                     selectedSession = session
+                    selectedSessionIsMine = true
                 }
                 .padding(.bottom, 8)
             }
         }
+    }
+
+    private var uploadButton: some View {
+        Button {
+            showUpload = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 16))
+                Text("Upload a recording")
+                    .font(.spaceGrotesk(16, weight: .medium))
+            }
+            .foregroundStyle(Color.greywireOnCopper)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .background(Capsule().fill(Color.greywireCopper))
+        }
+        .accessibilityIdentifier("upload-button")
     }
 
     private var emptyMySessionsCard: some View {
@@ -92,7 +137,7 @@ struct SessionsView: View {
                     .font(.greywireTitle)
                     .foregroundStyle(Color.greywireText)
 
-                Text("Your band practices and solo takes will appear here. Upload from the web to get started.")
+                Text("Your band practices and solo takes will appear here. Upload one to get started.")
                     .font(.greywireBody)
                     .foregroundStyle(Color.greywireMuted)
             }
@@ -112,6 +157,7 @@ struct SessionsView: View {
             ForEach(viewModel.bandSessions) { session in
                 SessionRow(session: session, showUploader: true) {
                     selectedSession = session
+                    selectedSessionIsMine = false
                 }
                 .padding(.bottom, 8)
             }
@@ -273,16 +319,26 @@ private struct SessionRow: View {
 
 struct SessionDetailView: View {
     let session: Session
+    let canDelete: Bool
     let onSessionExpired: () -> Void
+    let onDeleted: () -> Void
 
     @State private var viewModel: SessionDetailViewModel
     @State private var player: AVPlayer?
     @State private var isPlaying = false
+    @State private var showDeleteConfirm = false
     @Environment(\.dismiss) private var dismiss
 
-    init(session: Session, onSessionExpired: @escaping () -> Void) {
+    init(
+        session: Session,
+        canDelete: Bool = false,
+        onSessionExpired: @escaping () -> Void,
+        onDeleted: @escaping () -> Void = {}
+    ) {
         self.session = session
+        self.canDelete = canDelete
         self.onSessionExpired = onSessionExpired
+        self.onDeleted = onDeleted
         self._viewModel = State(initialValue: SessionDetailViewModel(session: session))
     }
 
@@ -437,6 +493,42 @@ struct SessionDetailView: View {
                     }
                 }
 
+                // Delete button (for user's own sessions)
+                if canDelete {
+                    Spacer().frame(height: 24)
+
+                    Button {
+                        showDeleteConfirm = true
+                    } label: {
+                        HStack {
+                            if viewModel.isDeleting {
+                                ProgressView()
+                                    .tint(Color.red)
+                            } else {
+                                Text("Delete session")
+                                    .font(.spaceGrotesk(14, weight: .medium))
+                            }
+                        }
+                        .foregroundStyle(Color.red)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 40)
+                        .background(
+                            Capsule()
+                                .strokeBorder(Color.greywireLine, lineWidth: 1)
+                        )
+                    }
+                    .disabled(viewModel.isDeleting)
+                    .accessibilityIdentifier("delete-session-button")
+
+                    if let error = viewModel.deleteError {
+                        Spacer().frame(height: 12)
+                        Text(error)
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.red)
+                            .accessibilityIdentifier("delete-error")
+                    }
+                }
+
                 Spacer().frame(height: 40)
             }
             .padding(.horizontal, 16)
@@ -457,6 +549,23 @@ struct SessionDetailView: View {
             if expired {
                 onSessionExpired()
             }
+        }
+        .onChange(of: viewModel.deleted) { _, deleted in
+            if deleted {
+                onDeleted()
+            }
+        }
+        .confirmationDialog(
+            "Delete this session?",
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                Task { await viewModel.deleteSession() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("\"\(session.displayName)\" and its ratings will be deleted for everyone. This can't be undone.")
         }
     }
 

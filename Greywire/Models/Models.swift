@@ -264,6 +264,7 @@ struct ChatActionResponse: Decodable, Sendable {
 /// A recording session.
 struct Session: Decodable, Identifiable, Hashable, Sendable {
     let id: Int
+    let userId: Int?
     let name: String?
     let s3Key: String?
     let fileSize: Int?
@@ -316,6 +317,48 @@ struct SessionRatingResponse: Decodable, Sendable {
 
 struct RateSessionRequest: Encodable, Sendable {
     let rating: Int?
+}
+
+struct SessionUploadResponse: Decodable, Sendable {
+    let session: Session?
+}
+
+struct DeleteSessionResponse: Decodable, Sendable {
+    let message: String?
+}
+
+// MARK: - Bands and Instruments for Upload
+
+/// A band the user is in (for session upload picker).
+struct Band: Decodable, Identifiable, Sendable {
+    let id: Int
+    let name: String
+    let description: String?
+    let status: String?
+    let role: String?
+    let memberCount: Int?
+
+    var isInvite: Bool { status == "invited" }
+}
+
+struct BandsListResponse: Decodable, Sendable {
+    let bands: [Band]
+}
+
+/// An instrument (for session upload picker).
+struct Instrument: Decodable, Identifiable, Sendable {
+    let id: Int
+    let name: String
+}
+
+struct InstrumentsListResponse: Decodable, Sendable {
+    let instruments: [Instrument]
+}
+
+/// Suggestions for the upload form: most used band and session names.
+struct PracticeSuggestions: Decodable, Sendable {
+    let defaultBandId: Int?
+    let commonNames: [String]?
 }
 
 // MARK: - Auth Result

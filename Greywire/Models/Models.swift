@@ -327,10 +327,14 @@ struct DeleteSessionResponse: Decodable, Sendable {
     let message: String?
 }
 
+struct MessageResponse: Decodable, Sendable {
+    let message: String?
+}
+
 // MARK: - Bands and Instruments for Upload
 
 /// A band the user is in (for session upload picker).
-struct Band: Decodable, Identifiable, Sendable {
+struct Band: Decodable, Identifiable, Hashable, Sendable {
     let id: Int
     let name: String
     let description: String?
@@ -473,6 +477,92 @@ struct InstrumentUpdate: Encodable, Sendable {
     let skillLevel: String?
     let yearsPlaying: Int?
     let isPrimary: Bool
+}
+
+// MARK: - Band Detail Models
+
+/// A person in a band: active, or invited and not yet answered.
+struct BandMember: Decodable, Identifiable, Equatable, Sendable {
+    let id: Int
+    let handle: String
+    let firstName: String?
+    let lastName: String?
+    let photoPath: String?
+    let role: String?
+    let status: String?
+    let joinedAt: String?
+
+    var displayName: String {
+        let name = [firstName, lastName].compactMap { $0 }.joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? handle : name
+    }
+    var isOwner: Bool { role == "owner" }
+    var isInvited: Bool { status == "invited" }
+}
+
+/// A band with its members.
+struct BandDetail: Decodable, Equatable, Sendable {
+    let id: Int
+    let name: String
+    let description: String?
+    let createdBy: Int?
+    let createdAt: String?
+    let members: [BandMember]?
+    let myRole: String?
+
+    var isOwner: Bool { myRole == "owner" }
+}
+
+struct BandDetailResponse: Decodable, Sendable {
+    let band: BandDetail?
+}
+
+struct BandRequest: Encodable, Sendable {
+    let name: String
+    let description: String?
+}
+
+struct BandInviteRequest: Encodable, Sendable {
+    let handle: String
+}
+
+struct BandEmailInviteRequest: Encodable, Sendable {
+    let email: String
+}
+
+struct BandInviteAnswer: Encodable, Sendable {
+    let action: String
+}
+
+// MARK: - Set List Models
+
+struct Setlist: Decodable, Identifiable, Sendable {
+    let id: Int
+    let bandId: Int?
+    let name: String
+    let songs: [String]?
+    let createdAt: String?
+    let updatedAt: String?
+}
+
+struct SetlistsResponse: Decodable, Sendable {
+    let setlists: [Setlist]
+}
+
+struct SetlistResponse: Decodable, Sendable {
+    let setlist: Setlist?
+}
+
+struct SetlistRequest: Encodable, Sendable {
+    let name: String
+}
+
+struct SetlistSongsRequest: Encodable, Sendable {
+    let songs: [String]
+}
+
+struct SetlistSongsResponse: Decodable, Sendable {
+    let songs: [String]?
 }
 
 // MARK: - Auth Result

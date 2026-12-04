@@ -7,6 +7,8 @@ struct SessionsView: View {
     @State private var selectedSession: Session?
     @State private var selectedSessionIsMine = false
     @State private var showUpload = false
+    @State private var showCreateBand = false
+    @State private var selectedBand: Band?
     let onSessionExpired: () -> Void
     let onShowPaywall: (String) -> Void
 
@@ -20,7 +22,9 @@ struct SessionsView: View {
                 SessionsSectionPicker(
                     selected: $viewModel.selectedSection,
                     myCount: viewModel.mySessions.count,
-                    bandCount: viewModel.bandSessions.count
+                    bandCount: viewModel.bandSessions.count,
+                    bandsCount: viewModel.bands.count,
+                    pendingInvites: viewModel.pendingInviteCount
                 )
 
                 // Content
@@ -39,6 +43,8 @@ struct SessionsView: View {
                                 mySessionsContent
                             case .band:
                                 bandSessionsContent
+                            case .bands:
+                                bandsContent
                             }
 
                             Spacer().frame(height: 24)
@@ -72,6 +78,33 @@ struct SessionsView: View {
                         showUpload = false
                         viewModel.selectedSection = .mine
                         Task { await viewModel.load() }
+                    },
+                    onShowPaywall: onShowPaywall,
+                    onSessionExpired: onSessionExpired
+                )
+            }
+            .navigationDestination(isPresented: $showCreateBand) {
+                BandFormView(
+                    onSaved: { _ in
+                        showCreateBand = false
+                        Task { await viewModel.load() }
+                    },
+                    onShowPaywall: onShowPaywall,
+                    onSessionExpired: onSessionExpired
+                )
+            }
+            .navigationDestination(item: $selectedBand) { band in
+                BandDetailView(
+                    bandId: band.id,
+                    recordings: viewModel.bandSessions.filter { $0.bandId == band.id },
+                    onBack: { selectedBand = nil },
+                    onGone: {
+                        selectedBand = nil
+                        Task { await viewModel.load() }
+                    },
+                    onOpenSession: { session in
+                        selectedSession = session
+                        selectedSessionIsMine = false
                     },
                     onShowPaywall: onShowPaywall,
                     onSessionExpired: onSessionExpired
@@ -177,6 +210,83 @@ struct SessionsView: View {
             }
         }
     }
+
+    // MARK: - Bands Content
+
+    @ViewBuilder
+    private var bandsContent: some View {
+        // Create band button
+        Button {
+            showCreateBand = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.system(size: 16))
+                Text("Create a band")
+                    .font(.spaceGrotesk(16, weight: .medium))
+            }
+            .foregroundStyle(Color.greywireOnCopper)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .background(Capsule().fill(Color.greywireCopper))
+        }
+        .accessibilityIdentifier("create-band-button")
+
+        Spacer().frame(height: 16)
+
+        // Pending invites
+        let invites = viewModel.bands.filter { $0.isInvite }
+        if !invites.isEmpty {
+            Eyebrow("\(invites.count) pending invite\(invites.count == 1 ? "" : "s")")
+            Spacer().frame(height: 12)
+
+            ForEach(invites) { band in
+                BandInviteCard(
+                    band: band,
+                    isAnswering: viewModel.answeringInvites.contains(band.id),
+                    onAccept: {
+                        Task { await viewModel.answerInvite(band: band, accept: true) }
+                    },
+                    onDecline: {
+                        Task { await viewModel.answerInvite(band: band, accept: false) }
+                    }
+                )
+                .padding(.bottom, 8)
+            }
+
+            Spacer().frame(height: 16)
+        }
+
+        // Active bands
+        let activeBands = viewModel.bands.filter { !$0.isInvite }
+        if activeBands.isEmpty && invites.isEmpty {
+            emptyBandsCard
+        } else if !activeBands.isEmpty {
+            Eyebrow("\(activeBands.count) band\(activeBands.count == 1 ? "" : "s")")
+            Spacer().frame(height: 12)
+
+            ForEach(activeBands) { band in
+                BandRow(band: band) {
+                    selectedBand = band
+                }
+                .padding(.bottom, 8)
+            }
+        }
+    }
+
+    private var emptyBandsCard: some View {
+        GreywireCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("No bands yet")
+                    .font(.greywireTitle)
+                    .foregroundStyle(Color.greywireText)
+
+                Text("Create a band to collaborate with friends. Upload recordings together, rate each other's takes, and plan gigs with set lists.")
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireMuted)
+            }
+        }
+    }
 }
 
 // MARK: - Top Bar
@@ -205,6 +315,8 @@ private struct SessionsSectionPicker: View {
     @Binding var selected: SessionsSection
     let myCount: Int
     let bandCount: Int
+    let bandsCount: Int
+    let pendingInvites: Int
 
     var body: some View {
         HStack(spacing: 0) {
@@ -217,14 +329,14 @@ private struct SessionsSectionPicker: View {
                             .font(.greywireBody)
 
                         // Count badge
-                        let count = section == .mine ? myCount : bandCount
-                        if count > 0 {
+                        let (count, showInviteBadge) = badgeInfo(for: section)
+                        if count > 0 || showInviteBadge {
                             Text("\(count)")
                                 .font(.plexMono(11, weight: .medium))
-                                .foregroundStyle(Color.greywireBg)
+                                .foregroundStyle(showInviteBadge ? Color.greywireOnCopper : Color.greywireBg)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(section == selected ? Color.greywireCopper : Color.greywireMuted)
+                                .background(showInviteBadge ? Color.greywireCopper : (section == selected ? Color.greywireCopper : Color.greywireMuted))
                                 .clipShape(Capsule())
                         }
                     }
@@ -240,6 +352,157 @@ private struct SessionsSectionPicker: View {
                 .fill(Color.greywireLine)
                 .frame(height: 1)
         }
+    }
+
+    private func badgeInfo(for section: SessionsSection) -> (count: Int, isInvite: Bool) {
+        switch section {
+        case .mine:
+            return (myCount, false)
+        case .band:
+            return (bandCount, false)
+        case .bands:
+            // Show pending invites count with copper highlight if there are any
+            if pendingInvites > 0 {
+                return (pendingInvites, true)
+            }
+            return (bandsCount, false)
+        }
+    }
+}
+
+// MARK: - Band Invite Card
+
+private struct BandInviteCard: View {
+    let band: Band
+    let isAnswering: Bool
+    let onAccept: () -> Void
+    let onDecline: () -> Void
+
+    var body: some View {
+        GreywireCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(Color.greywireSurface2)
+                        .frame(width: 44, height: 44)
+                        .overlay {
+                            Image(systemName: "person.3.fill")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Color.greywireMuted)
+                        }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(band.name)
+                            .font(.greywireTitle)
+                            .foregroundStyle(Color.greywireText)
+                            .lineLimit(1)
+
+                        if let memberCount = band.memberCount {
+                            Text("\(memberCount) \(memberCount == 1 ? "member" : "members")")
+                                .font(.greywireCaption)
+                                .foregroundStyle(Color.greywireMuted)
+                        }
+                    }
+
+                    Spacer()
+
+                    StatusPill(text: "Invite", dotColor: .greywireCopper)
+                }
+
+                if let desc = band.description, !desc.isEmpty {
+                    Text(desc)
+                        .font(.greywireBody)
+                        .foregroundStyle(Color.greywireMuted)
+                        .lineLimit(2)
+                }
+
+                HStack(spacing: 12) {
+                    Button(action: onDecline) {
+                        Text("Decline")
+                            .font(.spaceGrotesk(14, weight: .medium))
+                            .foregroundStyle(Color.greywireMuted)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 36)
+                            .background(
+                                Capsule()
+                                    .strokeBorder(Color.greywireLine, lineWidth: 1)
+                            )
+                    }
+                    .disabled(isAnswering)
+                    .accessibilityIdentifier("decline-band-invite-\(band.id)")
+
+                    Button(action: onAccept) {
+                        HStack {
+                            if isAnswering {
+                                ProgressView()
+                                    .tint(Color.greywireOnCopper)
+                            } else {
+                                Text("Accept")
+                                    .font(.spaceGrotesk(14, weight: .medium))
+                            }
+                        }
+                        .foregroundStyle(Color.greywireOnCopper)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 36)
+                        .background(Capsule().fill(Color.greywireCopper))
+                    }
+                    .disabled(isAnswering)
+                    .accessibilityIdentifier("accept-band-invite-\(band.id)")
+                }
+            }
+        }
+        .accessibilityIdentifier("band-invite-\(band.id)")
+    }
+}
+
+// MARK: - Band Row
+
+private struct BandRow: View {
+    let band: Band
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            GreywireCard {
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(Color.greywireSurface2)
+                        .frame(width: 44, height: 44)
+                        .overlay {
+                            Image(systemName: "person.3.fill")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Color.greywireMuted)
+                        }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(band.name)
+                            .font(.greywireTitle)
+                            .foregroundStyle(Color.greywireText)
+                            .lineLimit(1)
+
+                        HStack(spacing: 8) {
+                            if let memberCount = band.memberCount {
+                                Text("\(memberCount) \(memberCount == 1 ? "member" : "members")")
+                                    .font(.greywireCaption)
+                                    .foregroundStyle(Color.greywireMuted)
+                            }
+
+                            if let role = band.role {
+                                StatusPill(text: role.capitalized)
+                            }
+                        }
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(Color.greywireMuted)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("band-row-\(band.id)")
     }
 }
 

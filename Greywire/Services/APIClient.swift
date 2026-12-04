@@ -236,6 +236,70 @@ actor APIClient {
         await delete("/api/profile/musician/instruments/\(id)", authenticated: true)
     }
 
+    // MARK: - Bands
+
+    func getBand(id: Int) async -> AuthResult<BandDetailResponse> {
+        await get("/api/bands/\(id)", authenticated: true)
+    }
+
+    func createBand(name: String, description: String?) async -> AuthResult<BandDetailResponse> {
+        let request = BandRequest(name: name, description: description)
+        return await post("/api/bands", body: request, authenticated: true)
+    }
+
+    func updateBand(id: Int, name: String, description: String?) async -> AuthResult<BandDetailResponse> {
+        let request = BandRequest(name: name, description: description)
+        return await patch("/api/bands/\(id)", body: request, authenticated: true)
+    }
+
+    func deleteBand(id: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/bands/\(id)", authenticated: true)
+    }
+
+    func inviteToBand(bandId: Int, handle: String) async -> AuthResult<MessageResponse> {
+        let request = BandInviteRequest(handle: handle)
+        return await post("/api/bands/\(bandId)/invites", body: request, authenticated: true)
+    }
+
+    func inviteToBandByEmail(bandId: Int, email: String) async -> AuthResult<MessageResponse> {
+        let request = BandEmailInviteRequest(email: email)
+        return await post("/api/bands/\(bandId)/email-invites", body: request, authenticated: true)
+    }
+
+    func answerBandInvite(bandId: Int, accept: Bool) async -> AuthResult<MessageResponse> {
+        let request = BandInviteAnswer(action: accept ? "accept" : "decline")
+        return await patch("/api/bands/\(bandId)/members/me", body: request, authenticated: true)
+    }
+
+    func removeBandMember(bandId: Int, userId: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/bands/\(bandId)/members/\(userId)", authenticated: true)
+    }
+
+    // MARK: - Set Lists
+
+    func getSetlists(bandId: Int) async -> AuthResult<SetlistsResponse> {
+        await get("/api/bands/\(bandId)/setlists", authenticated: true)
+    }
+
+    func createSetlist(bandId: Int, name: String) async -> AuthResult<SetlistResponse> {
+        let request = SetlistRequest(name: name)
+        return await post("/api/bands/\(bandId)/setlists", body: request, authenticated: true)
+    }
+
+    func renameSetlist(bandId: Int, setlistId: Int, name: String) async -> AuthResult<SetlistResponse> {
+        let request = SetlistRequest(name: name)
+        return await patch("/api/bands/\(bandId)/setlists/\(setlistId)", body: request, authenticated: true)
+    }
+
+    func deleteSetlist(bandId: Int, setlistId: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/bands/\(bandId)/setlists/\(setlistId)", authenticated: true)
+    }
+
+    func saveSetlistSongs(bandId: Int, setlistId: Int, songs: [String]) async -> AuthResult<SetlistSongsResponse> {
+        let request = SetlistSongsRequest(songs: songs)
+        return await put("/api/bands/\(bandId)/setlists/\(setlistId)/songs", body: request, authenticated: true)
+    }
+
     /// Uploads a session recording. The server transcodes before answering, so this can take a while.
     func uploadSession(
         fileURL: URL,
@@ -381,6 +445,10 @@ actor APIClient {
 
     private func put<T: Decodable, B: Encodable>(_ path: String, body: B, authenticated: Bool = false) async -> AuthResult<T> {
         await request(path, method: "PUT", body: body, authenticated: authenticated)
+    }
+
+    private func patch<T: Decodable, B: Encodable>(_ path: String, body: B, authenticated: Bool = false) async -> AuthResult<T> {
+        await request(path, method: "PATCH", body: body, authenticated: authenticated)
     }
 
     private func request<T: Decodable, B: Encodable>(

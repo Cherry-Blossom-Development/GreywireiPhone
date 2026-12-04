@@ -5,6 +5,7 @@ import Foundation
 final class SessionsViewModel {
     var mySessions: [Session] = []
     var bandSessions: [Session] = []
+    var bands: [Band] = []
     var isLoading = false
     var errorMessage: String?
     var sessionExpired = false
@@ -12,19 +13,28 @@ final class SessionsViewModel {
     /// Currently selected section
     var selectedSection: SessionsSection = .mine
 
+    /// Band invite IDs currently being answered
+    var answeringInvites: Set<Int> = []
+
     var totalCount: Int {
         mySessions.count + bandSessions.count
+    }
+
+    /// Count of pending band invites (for badge)
+    var pendingInviteCount: Int {
+        bands.filter { $0.isInvite }.count
     }
 
     func load() async {
         isLoading = true
         errorMessage = nil
 
-        // Load my sessions and band sessions in parallel
+        // Load my sessions, band sessions, and bands in parallel
         async let myResult = APIClient.shared.getSessions()
         async let bandResult = APIClient.shared.getBandMemberSessions()
+        async let bandsResult = APIClient.shared.getBands()
 
-        let (mr, br) = await (myResult, bandResult)
+        let (mr, br, bsr) = await (myResult, bandResult, bandsResult)
 
         isLoading = false
 
@@ -50,6 +60,40 @@ final class SessionsViewModel {
                 return
             }
             if errorMessage == nil { errorMessage = message }
+        }
+
+        // Process bands
+        switch bsr {
+        case .success(let response):
+            bands = response.bands
+        case .error(let message, let unauthorized, _):
+            if unauthorized {
+                sessionExpired = true
+                return
+            }
+            if errorMessage == nil { errorMessage = message }
+        }
+    }
+
+    func answerInvite(band: Band, accept: Bool) async {
+        guard !answeringInvites.contains(band.id) else { return }
+
+        answeringInvites.insert(band.id)
+
+        let result = await APIClient.shared.answerBandInvite(bandId: band.id, accept: accept)
+
+        answeringInvites.remove(band.id)
+
+        switch result {
+        case .success:
+            // Reload to update the list
+            await load()
+        case .error(let message, let unauthorized, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = message
+            }
         }
     }
 
@@ -138,11 +182,13 @@ final class SessionDetailViewModel {
 enum SessionsSection: String, CaseIterable {
     case mine
     case band
+    case bands
 
     var label: String {
         switch self {
         case .mine: "My Sessions"
         case .band: "Band"
+        case .bands: "Bands"
         }
     }
 }

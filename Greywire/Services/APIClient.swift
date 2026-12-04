@@ -116,6 +116,19 @@ actor APIClient {
         await post("/api/friends/mark-seen", body: EmptyBody(), authenticated: true)
     }
 
+    func findUsers(query: String) async -> AuthResult<FindUsersResponse> {
+        let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
+        return await get("/api/friends/find?q=\(encoded)", authenticated: true)
+    }
+
+    func getBlockedUsers() async -> AuthResult<BlockedUsersResponse> {
+        await get("/api/friends/blocked", authenticated: true)
+    }
+
+    func unblockUser(userId: Int) async -> AuthResult<FriendActionResponse> {
+        await delete("/api/friends/block/\(userId)", authenticated: true)
+    }
+
     // MARK: - Chat
 
     func getChatRooms() async -> AuthResult<ChatRoomsResponse> {

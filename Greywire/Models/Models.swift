@@ -186,6 +186,31 @@ struct FriendActionResponse: Decodable, Sendable {
     let message: String?
 }
 
+/// A user found in search or in the blocked list.
+struct FoundUser: Decodable, Identifiable, Sendable {
+    let id: Int
+    let handle: String
+    let firstName: String?
+    let lastName: String?
+    let photoPath: String?
+    let blockedAt: String?
+
+    var displayName: String {
+        if let first = firstName, let last = lastName, !first.isEmpty || !last.isEmpty {
+            return "\(first) \(last)".trimmingCharacters(in: .whitespaces)
+        }
+        return handle
+    }
+}
+
+struct FindUsersResponse: Decodable, Sendable {
+    let users: [FoundUser]
+}
+
+struct BlockedUsersResponse: Decodable, Sendable {
+    let blocked: [FoundUser]
+}
+
 // MARK: - Chat Models
 
 /// A chat room (group chat or DM).

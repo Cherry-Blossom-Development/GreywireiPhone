@@ -13,7 +13,8 @@ struct FriendsView: View {
             // Section picker
             FriendsSectionPicker(
                 selected: $viewModel.selectedSection,
-                requestCount: viewModel.requestCount
+                requestCount: viewModel.requestCount,
+                blockedCount: viewModel.blocked.count
             )
 
             // Content
@@ -32,6 +33,10 @@ struct FriendsView: View {
                             friendsListContent
                         case .requests:
                             requestsContent
+                        case .find:
+                            findContent
+                        case .blocked:
+                            blockedContent
                         }
 
                         Spacer().frame(height: 24)
@@ -140,6 +145,106 @@ struct FriendsView: View {
             }
         }
     }
+
+    // MARK: - Find Content
+
+    @ViewBuilder
+    private var findContent: some View {
+        // Search field
+        TextField("Search by username or name", text: Binding(
+            get: { viewModel.findQuery },
+            set: { viewModel.setFindQuery($0) }
+        ))
+        .textFieldStyle(GreywireTextFieldStyle())
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .accessibilityIdentifier("find-search-input")
+
+        Spacer().frame(height: 16)
+
+        // Results or empty state
+        if viewModel.findQuery.trimmingCharacters(in: .whitespaces).count < 2 {
+            // Not enough characters
+            GreywireCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Find musicians")
+                        .font(.greywireTitle)
+                        .foregroundStyle(Color.greywireText)
+
+                    Text("Search for other Greywire musicians by username or name, then send them a friend request.")
+                        .font(.greywireBody)
+                        .foregroundStyle(Color.greywireMuted)
+                }
+            }
+        } else if viewModel.isSearching {
+            // Searching
+            HStack {
+                Spacer()
+                ProgressView()
+                    .tint(Color.greywireCopper)
+                Spacer()
+            }
+            .padding(.vertical, 24)
+        } else if viewModel.found.isEmpty {
+            // No results
+            GreywireCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("No one found")
+                        .font(.greywireTitle)
+                        .foregroundStyle(Color.greywireText)
+
+                    if let query = viewModel.foundQuery {
+                        Text("No Greywire musicians you aren't already connected to match \"\(query)\".")
+                            .font(.greywireBody)
+                            .foregroundStyle(Color.greywireMuted)
+                    }
+                }
+            }
+        } else {
+            // Results
+            Eyebrow("\(viewModel.found.count) result\(viewModel.found.count == 1 ? "" : "s")")
+            Spacer().frame(height: 12)
+
+            ForEach(viewModel.found) { person in
+                FoundPersonRow(
+                    person: person,
+                    isSending: viewModel.sending.contains(person.id)
+                ) {
+                    Task { await viewModel.sendRequest(to: person) }
+                }
+                .padding(.bottom, 8)
+            }
+        }
+    }
+
+    // MARK: - Blocked Content
+
+    @ViewBuilder
+    private var blockedContent: some View {
+        if viewModel.blocked.isEmpty {
+            GreywireCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("No one blocked")
+                        .font(.greywireTitle)
+                        .foregroundStyle(Color.greywireText)
+
+                    Text("To block someone, open their profile and tap Block. They won't be able to message you or send you friend requests.")
+                        .font(.greywireBody)
+                        .foregroundStyle(Color.greywireMuted)
+                }
+            }
+        } else {
+            Eyebrow("\(viewModel.blocked.count) blocked \(viewModel.blocked.count == 1 ? "person" : "people")")
+            Spacer().frame(height: 12)
+
+            ForEach(viewModel.blocked) { person in
+                BlockedPersonRow(person: person) {
+                    Task { await viewModel.unblock(person) }
+                }
+                .padding(.bottom, 8)
+            }
+        }
+    }
 }
 
 // MARK: - Top Bar
@@ -167,6 +272,7 @@ private struct FriendsTopBar: View {
 private struct FriendsSectionPicker: View {
     @Binding var selected: FriendsSection
     let requestCount: Int
+    let blockedCount: Int
 
     var body: some View {
         HStack(spacing: 0) {
@@ -174,18 +280,18 @@ private struct FriendsSectionPicker: View {
                 Button {
                     selected = section
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 4) {
                         Text(section.label)
                             .font(.greywireBody)
 
-                        // Badge for requests
-                        if section == .requests && requestCount > 0 {
-                            Text("\(requestCount)")
-                                .font(.plexMono(11, weight: .medium))
-                                .foregroundStyle(Color.greywireBg)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.greywireCopper)
+                        // Badge for requests (copper) or blocked (muted)
+                        if let badge = badgeCount(for: section), badge > 0 {
+                            Text("\(badge)")
+                                .font(.plexMono(10, weight: .medium))
+                                .foregroundStyle(section == .requests ? Color.greywireOnCopper : Color.greywireBg)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(section == .requests ? Color.greywireCopper : Color.greywireMuted)
                                 .clipShape(Capsule())
                         }
                     }
@@ -200,6 +306,14 @@ private struct FriendsSectionPicker: View {
             Rectangle()
                 .fill(Color.greywireLine)
                 .frame(height: 1)
+        }
+    }
+
+    private func badgeCount(for section: FriendsSection) -> Int? {
+        switch section {
+        case .requests: return requestCount > 0 ? requestCount : nil
+        case .blocked: return blockedCount > 0 ? blockedCount : nil
+        default: return nil
         }
     }
 }
@@ -387,5 +501,90 @@ private struct SentRequestRow: View {
             }
             Button("Keep", role: .cancel) {}
         }
+    }
+}
+
+// MARK: - Found Person Row
+
+private struct FoundPersonRow: View {
+    let person: FoundUser
+    let isSending: Bool
+    let onAdd: () -> Void
+
+    var body: some View {
+        GreywireCard {
+            HStack(spacing: 12) {
+                // Avatar
+                ProfileAvatar(photoPath: person.photoPath, name: person.displayName, size: 44)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(person.displayName)
+                        .font(.greywireTitle)
+                        .foregroundStyle(Color.greywireText)
+
+                    Text("@\(person.handle)")
+                        .font(.greywireMonoSmall)
+                        .foregroundStyle(Color.greywireMuted)
+                }
+
+                Spacer()
+
+                // Add button
+                Button(action: onAdd) {
+                    HStack(spacing: 4) {
+                        if isSending {
+                            ProgressView()
+                                .tint(Color.greywireOnCopper)
+                                .scaleEffect(0.8)
+                        } else {
+                            Image(systemName: "plus")
+                                .font(.caption.weight(.semibold))
+                        }
+                        Text(isSending ? "Sending" : "Add")
+                            .font(.spaceGrotesk(13, weight: .medium))
+                    }
+                    .foregroundStyle(Color.greywireOnCopper)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(Color.greywireCopper))
+                }
+                .disabled(isSending)
+                .accessibilityIdentifier("add-friend-\(person.id)")
+            }
+        }
+        .accessibilityIdentifier("found-person-\(person.id)")
+    }
+}
+
+// MARK: - Blocked Person Row
+
+private struct BlockedPersonRow: View {
+    let person: FoundUser
+    let onUnblock: () -> Void
+
+    var body: some View {
+        GreywireCard {
+            HStack(spacing: 12) {
+                // Avatar
+                ProfileAvatar(photoPath: person.photoPath, name: person.displayName, size: 44)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(person.displayName)
+                        .font(.greywireTitle)
+                        .foregroundStyle(Color.greywireText)
+
+                    Text("@\(person.handle)")
+                        .font(.greywireMonoSmall)
+                        .foregroundStyle(Color.greywireMuted)
+                }
+
+                Spacer()
+
+                // Unblock button
+                GreywireGhostButton(title: "Unblock", action: onUnblock)
+                    .accessibilityIdentifier("unblock-\(person.id)")
+            }
+        }
+        .accessibilityIdentifier("blocked-person-\(person.id)")
     }
 }

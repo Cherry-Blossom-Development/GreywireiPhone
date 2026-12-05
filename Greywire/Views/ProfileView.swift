@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 /// The Profile tab showing the user's profile.
 struct ProfileView: View {
@@ -6,6 +7,8 @@ struct ProfileView: View {
     @State private var showEditProfile = false
     @State private var editInstrumentId: Int?
     @State private var showAddInstrument = false
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showRemovePhotoConfirm = false
     let onLogout: () -> Void
     let onSessionExpired: () -> Void
 
@@ -107,6 +110,10 @@ struct ProfileView: View {
     private func profileContent(_ profile: Profile) -> some View {
         // Header: photo, name, handle, member since, friends
         profileHeader(profile)
+        Spacer().frame(height: 16)
+
+        // Photo button
+        photoButton(profile)
         Spacer().frame(height: 32)
 
         // About section
@@ -153,6 +160,86 @@ struct ProfileView: View {
             }
         }
         .accessibilityIdentifier("profile-header")
+    }
+
+    @ViewBuilder
+    private func photoButton(_ profile: Profile) -> some View {
+        let hasPhoto = profile.photoPath != nil && !profile.photoPath!.isEmpty
+
+        if viewModel.isSavingPhoto {
+            // Loading state
+            HStack(spacing: 8) {
+                ProgressView()
+                    .tint(Color.greywireCopper)
+                    .scaleEffect(0.8)
+                Text("Saving photo...")
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireMuted)
+            }
+            .accessibilityIdentifier("photo-saving")
+        } else {
+            Menu {
+                // Choose a new photo
+                PhotosPicker(
+                    selection: $selectedPhotoItem,
+                    matching: .images,
+                    photoLibrary: .shared()
+                ) {
+                    Label("Choose a new photo", systemImage: "photo")
+                }
+                .accessibilityIdentifier("choose-photo-item")
+
+                // Remove photo (only if one exists)
+                if hasPhoto {
+                    Button(role: .destructive) {
+                        showRemovePhotoConfirm = true
+                    } label: {
+                        Label("Remove photo", systemImage: "trash")
+                    }
+                    .accessibilityIdentifier("remove-photo-item")
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: hasPhoto ? "arrow.triangle.2.circlepath" : "plus")
+                        .font(.caption)
+                    Text(hasPhoto ? "Change photo" : "Add photo")
+                        .font(.spaceGrotesk(14, weight: .medium))
+                }
+                .foregroundStyle(Color.greywireCopper)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(Color.greywireLine, lineWidth: 1)
+                )
+            }
+            .accessibilityIdentifier("photo-button")
+            .onChange(of: selectedPhotoItem) { _, newItem in
+                if let newItem {
+                    Task {
+                        await viewModel.uploadPhoto(item: newItem)
+                        selectedPhotoItem = nil
+                    }
+                }
+            }
+            .confirmationDialog("Remove your photo?", isPresented: $showRemovePhotoConfirm) {
+                Button("Remove", role: .destructive) {
+                    Task { await viewModel.removePhoto() }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Your profile will show your initial instead.")
+            }
+        }
+
+        // Photo error
+        if let error = viewModel.photoError {
+            Text(error)
+                .font(.greywireCaption)
+                .foregroundStyle(Color.red)
+                .padding(.top, 8)
+                .accessibilityIdentifier("photo-error")
+        }
     }
 
     private func aboutSection(_ profile: Profile) -> some View {

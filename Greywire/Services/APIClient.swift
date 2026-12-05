@@ -254,6 +254,71 @@ actor APIClient {
         await delete("/api/profile/musician/instruments/\(id)", authenticated: true)
     }
 
+    /// Upload a profile photo. The image should already be resized and JPEG-encoded.
+    func uploadPhoto(jpeg: Data) async -> AuthResult<PhotoResponse> {
+        guard let token = await KeychainManager.shared.getToken() else {
+            return .error("Not signed in", unauthorized: true)
+        }
+
+        guard let url = URL(string: "\(Config.baseURL)/api/profile/photo") else {
+            return .error("Invalid URL")
+        }
+
+        // Build multipart form data
+        let boundary = UUID().uuidString
+        var body = Data()
+
+        // Photo field
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"photo\"; filename=\"profile.jpg\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: image/jpeg\r\n\r\n".data(using: .utf8)!)
+        body.append(jpeg)
+        body.append("\r\n".data(using: .utf8)!)
+        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("jwtToken=\(token)", forHTTPHeaderField: "Cookie")
+        request.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        request.httpBody = body
+        request.timeoutInterval = 120  // 2 minutes for upload
+
+        do {
+            let (data, response) = try await session.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse else {
+                return .error("Invalid response")
+            }
+
+            // Handle new token
+            if let newToken = httpResponse.value(forHTTPHeaderField: "X-New-Token") {
+                await KeychainManager.shared.saveToken(newToken)
+            }
+
+            if httpResponse.statusCode == 401 {
+                return .error("Session expired", unauthorized: true)
+            }
+
+            if httpResponse.statusCode >= 400 {
+                if let errorResponse = try? decoder.decode(ErrorResponse.self, from: data) {
+                    return .error(errorResponse.message ?? "Upload failed")
+                }
+                return .error("Upload failed")
+            }
+
+            let photoResponse = try decoder.decode(PhotoResponse.self, from: data)
+            return .success(photoResponse)
+        } catch {
+            return .error("Couldn't upload the photo")
+        }
+    }
+
+    func removePhoto() async -> AuthResult<MessageResponse> {
+        await delete("/api/profile/photo", authenticated: true)
+    }
+
     // MARK: - Bands
 
     func getBand(id: Int) async -> AuthResult<BandDetailResponse> {

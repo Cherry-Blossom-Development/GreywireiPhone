@@ -512,6 +512,11 @@ struct InstrumentUpdate: Encodable, Sendable {
     let isPrimary: Bool
 }
 
+/// Response from uploading a profile photo.
+struct PhotoResponse: Decodable, Sendable {
+    let photoPath: String?
+}
+
 // MARK: - Band Detail Models
 
 /// A person in a band: active, or invited and not yet answered.

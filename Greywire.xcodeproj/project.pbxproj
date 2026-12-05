@@ -26,6 +26,7 @@
 		35808CDE7B6F3ED08205D5AF /* plexmono_medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6DAA5BDC51A2204B2D855DD6 /* plexmono_medium.ttf */; };
 		38C035D324C3B3CFA806B392 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7275FB4429BD5909C49B3DD2 /* MainTabView.swift */; };
 		46747B36FD7FF7C7BD4B8D96 /* ProfileEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1A58AD9DFC09299ECBE083 /* ProfileEditView.swift */; };
+		4A9391A981C7942B299F4CB9 /* SocketIO in Frameworks */ = {isa = PBXBuildFile; productRef = 547752AFB1EC7E03008D92E2 /* SocketIO */; };
 		4EFB5E446C8E7D72C0E91606 /* Colors.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8DA4996FC7C34773660A245 /* Colors.swift */; };
 		504CF25C798448A7CBCA9E60 /* PrivacyPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE95C49CA8B1FD52D702AAFA /* PrivacyPolicyView.swift */; };
 		57D92E24C0ABE05FE2559C66 /* HomeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E650786E4288925DC4A714 /* HomeViewModel.swift */; };
@@ -36,6 +37,7 @@
 		66EF46BE341794573F843DBA /* FriendsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D980A0A60C3C0514F5E2C4A2 /* FriendsViewModel.swift */; };
 		72F97201DEA2C67925CEBC8F /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC3329429AC2F0F48B2027C /* ProfileView.swift */; };
 		883B1EF0D08C52B76172E44D /* SessionUploadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3111C98A2EB347E58965E46C /* SessionUploadView.swift */; };
+		8F79708863293CFA7D6DD599 /* SocketManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD515BB5BF39A1AFD5E2F1FF /* SocketManager.swift */; };
 		928E39C2601CA3994F939928 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B4B671BFFCC75079921849 /* LoginView.swift */; };
 		A0465A4F1E5F1D78AE3E978A /* BandViewModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39EB67B1EC694C5260B63931 /* BandViewModels.swift */; };
 		A06EE9058E5541B963094ACC /* spacegrotesk_bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 06BE117E89F9E1824F2970D9 /* spacegrotesk_bold.ttf */; };
@@ -100,6 +102,7 @@
 		B8068C20C3275CBFF8F4DE0D /* ProfileViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewModel.swift; sourceTree = "<group>"; };
 		B89AD18CDDAAC0D05056A7C2 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		B8FC6DD4C3D6608C26C5CB7F /* ClaimPedalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaimPedalView.swift; sourceTree = "<group>"; };
+		BD515BB5BF39A1AFD5E2F1FF /* SocketManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketManager.swift; sourceTree = "<group>"; };
 		CA28A82B549072FF40474C04 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
 		D1091BBB3CE4202E9A82FEE2 /* spacegrotesk_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = spacegrotesk_regular.ttf; sourceTree = "<group>"; };
 		D525D333E9269ADFBA87F449 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -111,6 +114,17 @@
 		F6B4B671BFFCC75079921849 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		FB1A58AD9DFC09299ECBE083 /* ProfileEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B4C46AF4AEF6470EFE22E8DA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A9391A981C7942B299F4CB9 /* SocketIO in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		09FD28295655FA702818719B /* Fonts */ = {
@@ -238,6 +252,7 @@
 				1336851263B4E10003492EAA /* APIClient.swift */,
 				4E339E986576650C9E11F072 /* AuthService.swift */,
 				A7E7D6552AFA4F85CADD7DE7 /* KeychainManager.swift */,
+				BD515BB5BF39A1AFD5E2F1FF /* SocketManager.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -259,6 +274,7 @@
 			buildPhases = (
 				6E0BB356EA6DB8EFD66D6D20 /* Sources */,
 				3E407A64ABF2235DE6AEC3A5 /* Resources */,
+				B4C46AF4AEF6470EFE22E8DA /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -266,6 +282,7 @@
 			);
 			name = Greywire;
 			packageProductDependencies = (
+				547752AFB1EC7E03008D92E2 /* SocketIO */,
 			);
 			productName = Greywire;
 			productReference = 859E286FA1D0B1412645C376 /* Greywire.app */;
@@ -296,6 +313,9 @@
 			);
 			mainGroup = 71203D0418DAA544346B6A88;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				69EA68BBBC406834BDFB9904 /* XCRemoteSwiftPackageReference "socket.io-client-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
@@ -367,6 +387,7 @@
 				11DDDDD361989B6E2E4807E2 /* SessionsViewModel.swift in Sources */,
 				6542E16FAAB85F2069568AE6 /* SignupView.swift in Sources */,
 				156D4D05B0ACD7B8E70EFE70 /* SignupViewModel.swift in Sources */,
+				8F79708863293CFA7D6DD599 /* SocketManager.swift in Sources */,
 				C5AAF2103530515D549046E8 /* TabViews.swift in Sources */,
 				D10B2E63C09A6257DA5FA76A /* Typography.swift in Sources */,
 			);
@@ -572,6 +593,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		69EA68BBBC406834BDFB9904 /* XCRemoteSwiftPackageReference "socket.io-client-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/socketio/socket.io-client-swift";
+			requirement = {
+				kind = exactVersion;
+				version = 16.1.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		547752AFB1EC7E03008D92E2 /* SocketIO */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 69EA68BBBC406834BDFB9904 /* XCRemoteSwiftPackageReference "socket.io-client-swift" */;
+			productName = SocketIO;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 573C428C5A956FDA99DDBC5D /* Project object */;
 }

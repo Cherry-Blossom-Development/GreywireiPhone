@@ -25,6 +25,10 @@ final class FriendsViewModel {
     /// Count of pending incoming requests (for badge)
     var requestCount: Int { requests.count }
 
+    // Message a friend state
+    var openingDmFor: Int?
+    var dmReady: ChatRoom?
+
     /// Debounce task for search
     private var searchTask: Task<Void, Never>?
 
@@ -247,6 +251,38 @@ final class FriendsViewModel {
                 errorMessage = message
             }
         }
+    }
+
+    // MARK: - Message a Friend
+
+    func messageFriend(_ friend: Friend) async {
+        guard openingDmFor == nil else { return }
+
+        openingDmFor = friend.id
+        errorMessage = nil
+
+        let result = await APIClient.shared.startDm(userId: friend.id)
+
+        openingDmFor = nil
+
+        switch result {
+        case .success(let response):
+            if let room = response.room {
+                dmReady = room
+            } else {
+                errorMessage = "Couldn't open the conversation"
+            }
+        case .error(let message, let unauthorized, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = message
+            }
+        }
+    }
+
+    func clearDmReady() {
+        dmReady = nil
     }
 
     // MARK: - Blocked

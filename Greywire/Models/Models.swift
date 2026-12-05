@@ -284,6 +284,14 @@ struct ChatActionResponse: Decodable, Sendable {
     let message: String?
 }
 
+struct StartDmRequest: Encodable, Sendable {
+    let userId: Int
+}
+
+struct StartDmResponse: Decodable, Sendable {
+    let room: ChatRoom?
+}
+
 // MARK: - Sessions Models
 
 /// A recording session.

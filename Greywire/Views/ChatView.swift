@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The Chat tab showing chat rooms and direct messages.
 struct ChatView: View {
-    @State private var viewModel = ChatViewModel()
+    @Bindable var viewModel: ChatViewModel
     @State private var selectedRoom: ChatRoom?
     let onSessionExpired: () -> Void
 
@@ -56,10 +56,21 @@ struct ChatView: View {
         }
         .task {
             await viewModel.load()
+            viewModel.startLive()
+        }
+        .onDisappear {
+            viewModel.stopLive()
         }
         .onChange(of: viewModel.sessionExpired) { _, expired in
             if expired {
                 onSessionExpired()
+            }
+        }
+        .onChange(of: viewModel.pendingDm) { _, dm in
+            if let dm {
+                viewModel.selectedSection = .dms
+                selectedRoom = dm
+                viewModel.clearPendingDm()
             }
         }
     }
@@ -362,9 +373,26 @@ struct ChatRoomView: View {
                 }
             }
 
+            // Typing indicator
+            if let label = typingLabel(viewModel.typingUsers) {
+                Text(label)
+                    .font(.greywireCaption)
+                    .foregroundStyle(Color.greywireMuted)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("typing-indicator")
+            }
+
             // Input bar
             MessageInputBar(
-                text: $viewModel.messageText,
+                text: Binding(
+                    get: { viewModel.messageText },
+                    set: { newValue in
+                        viewModel.messageText = newValue
+                        viewModel.onDraftChanged(newValue)
+                    }
+                ),
                 isSending: viewModel.isSending
             ) {
                 Task { await viewModel.sendMessage() }
@@ -379,6 +407,10 @@ struct ChatRoomView: View {
         .toolbarColorScheme(.dark, for: .navigationBar)
         .task {
             await viewModel.loadMessages()
+            viewModel.startLive()
+        }
+        .onDisappear {
+            viewModel.stopLive()
         }
         .onChange(of: viewModel.sessionExpired) { _, expired in
             if expired {

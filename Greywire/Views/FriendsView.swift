@@ -4,6 +4,7 @@ import SwiftUI
 struct FriendsView: View {
     @State private var viewModel = FriendsViewModel()
     let onSessionExpired: () -> Void
+    let onOpenChat: (ChatRoom) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -61,6 +62,12 @@ struct FriendsView: View {
                 onSessionExpired()
             }
         }
+        .onChange(of: viewModel.dmReady) { _, room in
+            if let room {
+                viewModel.clearDmReady()
+                onOpenChat(room)
+            }
+        }
     }
 
     // MARK: - Friends List Content
@@ -74,9 +81,16 @@ struct FriendsView: View {
             Spacer().frame(height: 12)
 
             ForEach(viewModel.friends) { friend in
-                FriendRow(friend: friend) {
-                    Task { await viewModel.removeFriend(friend) }
-                }
+                FriendRow(
+                    friend: friend,
+                    isOpeningDm: viewModel.openingDmFor == friend.id,
+                    onMessage: {
+                        Task { await viewModel.messageFriend(friend) }
+                    },
+                    onRemove: {
+                        Task { await viewModel.removeFriend(friend) }
+                    }
+                )
                 .padding(.bottom, 8)
             }
         }
@@ -322,6 +336,8 @@ private struct FriendsSectionPicker: View {
 
 private struct FriendRow: View {
     let friend: Friend
+    let isOpeningDm: Bool
+    let onMessage: () -> Void
     let onRemove: () -> Void
 
     @State private var showRemoveConfirm = false
@@ -329,15 +345,8 @@ private struct FriendRow: View {
     var body: some View {
         GreywireCard {
             HStack(spacing: 12) {
-                // Avatar placeholder
-                Circle()
-                    .fill(Color.greywireSurface2)
-                    .frame(width: 44, height: 44)
-                    .overlay {
-                        Text(friend.handle.prefix(1).uppercased())
-                            .font(.greywireTitle)
-                            .foregroundStyle(Color.greywireMuted)
-                    }
+                // Avatar
+                ProfileAvatar(photoPath: friend.photoPath, name: friend.displayName, size: 44)
                     .overlay(alignment: .bottomTrailing) {
                         // Online indicator
                         if friend.isOnline == true {
@@ -362,6 +371,23 @@ private struct FriendRow: View {
                 }
 
                 Spacer()
+
+                // Message button
+                Button(action: onMessage) {
+                    if isOpeningDm {
+                        ProgressView()
+                            .tint(Color.greywireMuted)
+                            .scaleEffect(0.8)
+                            .frame(width: 32, height: 32)
+                    } else {
+                        Image(systemName: "bubble.left")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Color.greywireMuted)
+                            .frame(width: 32, height: 32)
+                    }
+                }
+                .disabled(isOpeningDm)
+                .accessibilityIdentifier("message-friend-\(friend.id)")
 
                 // Remove button
                 Button {

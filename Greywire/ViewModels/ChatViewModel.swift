@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 @MainActor
 @Observable
@@ -12,12 +13,18 @@ final class ChatViewModel {
     /// Currently selected section
     var selectedSection: ChatSection = .rooms
 
+    /// Pending DM to open (set by Friends tab)
+    var pendingDm: ChatRoom?
+
     /// Total unread count across all rooms and DMs
     var totalUnreadCount: Int {
         let roomUnread = rooms.compactMap(\.unreadCount).reduce(0, +)
         let dmUnread = dms.compactMap(\.unreadCount).reduce(0, +)
         return roomUnread + dmUnread
     }
+
+    private var socketCancellable: AnyCancellable?
+    private var refreshTask: Task<Void, Never>?
 
     func load() async {
         isLoading = true
@@ -56,8 +63,42 @@ final class ChatViewModel {
         }
     }
 
+    /// Start listening for socket events (badge updates)
+    func startLive() {
+        Task {
+            await ChatSocketManager.shared.connect()
+        }
+
+        // Listen for badge updates to refresh unread counts
+        socketCancellable = ChatSocketManager.shared.$events
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] events in
+                guard let self, let event = events.last else { return }
+                if case .badgeUpdate = event {
+                    // Debounce: wait 500ms then reload
+                    self.refreshTask?.cancel()
+                    self.refreshTask = Task {
+                        try? await Task.sleep(nanoseconds: 500_000_000)
+                        guard !Task.isCancelled else { return }
+                        await self.load()
+                    }
+                }
+            }
+    }
+
+    func stopLive() {
+        socketCancellable?.cancel()
+        socketCancellable = nil
+        refreshTask?.cancel()
+        refreshTask = nil
+    }
+
     func clearError() {
         errorMessage = nil
+    }
+
+    func clearPendingDm() {
+        pendingDm = nil
     }
 }
 
@@ -76,6 +117,19 @@ final class ChatRoomViewModel {
     var sessionExpired = false
 
     var messageText = ""
+
+    /// Handles currently typing in this room
+    var typingUsers: [String] = []
+
+    private var socketCancellable: AnyCancellable?
+    private var stateCancellable: AnyCancellable?
+    private var typingExpiry: [String: Task<Void, Never>] = [:]
+    private var typingStopTask: Task<Void, Never>?
+    private var sentTyping = false
+    private var isFirstConnect = true
+
+    private let typingPauseMs: UInt64 = 3_000_000_000  // 3 seconds
+    private let typingExpiryMs: UInt64 = 6_000_000_000  // 6 seconds
 
     init(room: ChatRoom) {
         self.room = room
@@ -136,6 +190,7 @@ final class ChatRoomViewModel {
         let text = messageText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isSending else { return }
 
+        stopTyping()
         isSending = true
         errorMessage = nil
 
@@ -145,7 +200,7 @@ final class ChatRoomViewModel {
 
         switch result {
         case .success(let newMessage):
-            messages.append(newMessage)
+            addMessages([newMessage])
             messageText = ""
         case .error(let message, let unauthorized, _):
             if unauthorized {
@@ -156,8 +211,153 @@ final class ChatRoomViewModel {
         }
     }
 
+    // MARK: - Live Updates
+
+    func startLive() {
+        let socket = ChatSocketManager.shared
+
+        // Join this room
+        socket.joinRoom(room.id)
+
+        // Listen for socket events for this room
+        socketCancellable = socket.$events
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] events in
+                guard let self, let event = events.last else { return }
+                self.handleSocketEvent(event)
+            }
+
+        // Listen for reconnects to catch up
+        stateCancellable = socket.$state
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] state in
+                guard let self else { return }
+                if state == .connected && !self.isFirstConnect {
+                    // Reconnected - catch up on missed messages
+                    Task { await self.catchUp() }
+                }
+                self.isFirstConnect = false
+            }
+    }
+
+    func stopLive() {
+        ChatSocketManager.shared.leaveRoom(room.id)
+        socketCancellable?.cancel()
+        socketCancellable = nil
+        stateCancellable?.cancel()
+        stateCancellable = nil
+        stopTyping()
+        typingExpiry.values.forEach { $0.cancel() }
+        typingExpiry.removeAll()
+    }
+
+    private func handleSocketEvent(_ event: ChatSocketEvent) {
+        switch event {
+        case .newMessage(let roomId, let message) where roomId == room.id:
+            addMessages([message])
+            // Clear typing indicator when message arrives
+            if let handle = message.handle {
+                setTypist(handle, isTyping: false)
+            }
+            // Mark as read since we're viewing
+            Task { let _ = await APIClient.shared.markChatRoomRead(roomId: room.id) }
+
+        case .messageEdited(let roomId, let message) where roomId == room.id:
+            messages = messages.map { $0.id == message.id ? message : $0 }
+
+        case .messageDeleted(let roomId, let messageId) where roomId == room.id:
+            messages.removeAll { $0.id == messageId }
+
+        case .typing(let roomId, let handle, let isTyping) where roomId == room.id:
+            setTypist(handle, isTyping: isTyping)
+
+        default:
+            break
+        }
+    }
+
+    private func addMessages(_ newMessages: [ChatMessage]) {
+        // De-duplicate by ID
+        let existingIds = Set(messages.map(\.id))
+        let unique = newMessages.filter { !existingIds.contains($0.id) }
+        guard !unique.isEmpty else { return }
+
+        messages.append(contentsOf: unique)
+        messages.sort { $0.id < $1.id }
+    }
+
+    private func catchUp() async {
+        // Load latest messages after reconnect
+        let result = await APIClient.shared.getChatMessages(roomId: room.id)
+        if case .success(let response) = result {
+            addMessages(response.messages)
+        }
+    }
+
+    // MARK: - Typing Indicators
+
+    func onDraftChanged(_ text: String) {
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            stopTyping()
+            return
+        }
+
+        if !sentTyping {
+            sentTyping = true
+            ChatSocketManager.shared.setTyping(roomId: room.id, isTyping: true)
+        }
+
+        // Reset the stop timer
+        typingStopTask?.cancel()
+        typingStopTask = Task {
+            try? await Task.sleep(nanoseconds: typingPauseMs)
+            guard !Task.isCancelled else { return }
+            stopTyping()
+        }
+    }
+
+    private func stopTyping() {
+        typingStopTask?.cancel()
+        typingStopTask = nil
+        if sentTyping {
+            sentTyping = false
+            ChatSocketManager.shared.setTyping(roomId: room.id, isTyping: false)
+        }
+    }
+
+    private func setTypist(_ handle: String, isTyping: Bool) {
+        // Cancel existing expiry timer
+        typingExpiry[handle]?.cancel()
+        typingExpiry.removeValue(forKey: handle)
+
+        var others = typingUsers.filter { $0 != handle }
+
+        if isTyping {
+            others.append(handle)
+            // Auto-expire after 6 seconds if no "stopped" message
+            typingExpiry[handle] = Task {
+                try? await Task.sleep(nanoseconds: typingExpiryMs)
+                guard !Task.isCancelled else { return }
+                typingUsers = typingUsers.filter { $0 != handle }
+            }
+        }
+
+        typingUsers = others
+    }
+
     func clearError() {
         errorMessage = nil
+    }
+}
+
+// MARK: - Typing Label Helper
+
+func typingLabel(_ handles: [String]) -> String? {
+    switch handles.count {
+    case 0: return nil
+    case 1: return "\(handles[0]) is typing…"
+    case 2: return "\(handles[0]) and \(handles[1]) are typing…"
+    default: return "\(handles.count) people are typing…"
     }
 }
 

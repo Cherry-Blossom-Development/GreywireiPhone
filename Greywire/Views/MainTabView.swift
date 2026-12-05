@@ -9,6 +9,7 @@ struct MainTabView: View {
     @State private var showPaywall = false
     @State private var paywallMessage = ""
     @State private var homeViewModel = HomeViewModel()
+    @State private var chatViewModel = ChatViewModel()
 
     let onLogout: () -> Void
     let onSessionExpired: () -> Void
@@ -37,9 +38,15 @@ struct MainTabView: View {
                         onShowPaywall: { message in showSubscriptionRequired(message: message) }
                     )
                 case .chat:
-                    ChatView(onSessionExpired: onSessionExpired)
+                    ChatView(viewModel: chatViewModel, onSessionExpired: onSessionExpired)
                 case .friends:
-                    FriendsView(onSessionExpired: onSessionExpired)
+                    FriendsView(
+                        onSessionExpired: onSessionExpired,
+                        onOpenChat: { room in
+                            chatViewModel.pendingDm = room
+                            selectedTab = .chat
+                        }
+                    )
                 case .profile:
                     ProfileView(
                         onLogout: {

@@ -156,6 +156,11 @@ actor APIClient {
         await post("/api/chat/rooms/\(roomId)/mark-read", body: EmptyBody(), authenticated: true)
     }
 
+    func startDm(userId: Int) async -> AuthResult<StartDmResponse> {
+        let body = StartDmRequest(userId: userId)
+        return await post("/api/chat/dm", body: body, authenticated: true)
+    }
+
     func startDirectMessage(userId: Int) async -> AuthResult<ChatRoom> {
         struct StartDMRequest: Encodable { let userId: Int }
         let body = StartDMRequest(userId: userId)

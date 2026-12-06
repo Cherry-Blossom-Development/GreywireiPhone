@@ -21,6 +21,7 @@
 		25EA43F7D1928BE704E7B56C /* spacegrotesk_regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D1091BBB3CE4202E9A82FEE2 /* spacegrotesk_regular.ttf */; };
 		27C0049203D8EC02F286EADD /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = D525D333E9269ADFBA87F449 /* Models.swift */; };
 		2BF15206FB50EC08D968F864 /* ForgotPasswordViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AB0BD15A73D7AC9D82E1444 /* ForgotPasswordViewModel.swift */; };
+		2EC3F36FB07D719185BE9A99 /* ProfileBandViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D048138D2038BF2752E75724 /* ProfileBandViewModel.swift */; };
 		30693EC7EE75438DC7A52C20 /* ProfileComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505E4C566C251CDB1B6A6F12 /* ProfileComponents.swift */; };
 		352D19B3A93E879F46C90228 /* SessionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FB6A3437797455803264DC2 /* SessionsView.swift */; };
 		35808CDE7B6F3ED08205D5AF /* plexmono_medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6DAA5BDC51A2204B2D855DD6 /* plexmono_medium.ttf */; };
@@ -42,6 +43,7 @@
 		A0465A4F1E5F1D78AE3E978A /* BandViewModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39EB67B1EC694C5260B63931 /* BandViewModels.swift */; };
 		A06EE9058E5541B963094ACC /* spacegrotesk_bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 06BE117E89F9E1824F2970D9 /* spacegrotesk_bold.ttf */; };
 		A511F755030D954D99052DA5 /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A75EE70DD072EA14CB241F9 /* QRScannerView.swift */; };
+		B13E1F56DC162000F8E68AC3 /* ProfileBandView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281BBC0CC181089E285D0849 /* ProfileBandView.swift */; };
 		B38E42B444569D7937CC529B /* ProfileEditViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBF2294205E96DACBB7114B2 /* ProfileEditViewModel.swift */; };
 		B94BAE86D9F889960918BDEC /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E7D6552AFA4F85CADD7DE7 /* KeychainManager.swift */; };
 		C0DBCFF24D8852FE13F7FE0E /* ForgotPasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 615DD7E0A1C821CDE7EF02C6 /* ForgotPasswordView.swift */; };
@@ -69,6 +71,7 @@
 		1336851263B4E10003492EAA /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		21E650786E4288925DC4A714 /* HomeViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeViewModel.swift; sourceTree = "<group>"; };
 		2277046C12B5E080764808FE /* plexmono_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = plexmono_regular.ttf; sourceTree = "<group>"; };
+		281BBC0CC181089E285D0849 /* ProfileBandView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileBandView.swift; sourceTree = "<group>"; };
 		2CA6DF2A9B0CCD1A2DDA057C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3111C98A2EB347E58965E46C /* SessionUploadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionUploadView.swift; sourceTree = "<group>"; };
 		39EB67B1EC694C5260B63931 /* BandViewModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandViewModels.swift; sourceTree = "<group>"; };
@@ -104,6 +107,7 @@
 		B8FC6DD4C3D6608C26C5CB7F /* ClaimPedalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaimPedalView.swift; sourceTree = "<group>"; };
 		BD515BB5BF39A1AFD5E2F1FF /* SocketManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketManager.swift; sourceTree = "<group>"; };
 		CA28A82B549072FF40474C04 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
+		D048138D2038BF2752E75724 /* ProfileBandViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileBandViewModel.swift; sourceTree = "<group>"; };
 		D1091BBB3CE4202E9A82FEE2 /* spacegrotesk_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = spacegrotesk_regular.ttf; sourceTree = "<group>"; };
 		D525D333E9269ADFBA87F449 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		D980A0A60C3C0514F5E2C4A2 /* FriendsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsViewModel.swift; sourceTree = "<group>"; };
@@ -171,6 +175,7 @@
 				7275FB4429BD5909C49B3DD2 /* MainTabView.swift */,
 				78B48F6DBC00783C5806A05A /* PaywallView.swift */,
 				AE95C49CA8B1FD52D702AAFA /* PrivacyPolicyView.swift */,
+				281BBC0CC181089E285D0849 /* ProfileBandView.swift */,
 				FB1A58AD9DFC09299ECBE083 /* ProfileEditView.swift */,
 				74A5847E416AE806043D49A7 /* ProfileInstrumentView.swift */,
 				9FC3329429AC2F0F48B2027C /* ProfileView.swift */,
@@ -218,6 +223,7 @@
 				D980A0A60C3C0514F5E2C4A2 /* FriendsViewModel.swift */,
 				21E650786E4288925DC4A714 /* HomeViewModel.swift */,
 				4E2C43CBC2D80A1FF8602B1A /* LoginViewModel.swift */,
+				D048138D2038BF2752E75724 /* ProfileBandViewModel.swift */,
 				DBF2294205E96DACBB7114B2 /* ProfileEditViewModel.swift */,
 				7FCA3BD3C9FDC67DE052F22E /* ProfileInstrumentViewModel.swift */,
 				B8068C20C3275CBFF8F4DE0D /* ProfileViewModel.swift */,
@@ -373,6 +379,8 @@
 				27C0049203D8EC02F286EADD /* Models.swift in Sources */,
 				66DFCC059C0C17B07779D398 /* PaywallView.swift in Sources */,
 				504CF25C798448A7CBCA9E60 /* PrivacyPolicyView.swift in Sources */,
+				B13E1F56DC162000F8E68AC3 /* ProfileBandView.swift in Sources */,
+				2EC3F36FB07D719185BE9A99 /* ProfileBandViewModel.swift in Sources */,
 				30693EC7EE75438DC7A52C20 /* ProfileComponents.swift in Sources */,
 				46747B36FD7FF7C7BD4B8D96 /* ProfileEditView.swift in Sources */,
 				B38E42B444569D7937CC529B /* ProfileEditViewModel.swift in Sources */,

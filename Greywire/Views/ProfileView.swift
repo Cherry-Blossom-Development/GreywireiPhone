@@ -7,6 +7,8 @@ struct ProfileView: View {
     @State private var showEditProfile = false
     @State private var editInstrumentId: Int?
     @State private var showAddInstrument = false
+    @State private var editBandId: Int?
+    @State private var showAddBand = false
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showRemovePhotoConfirm = false
     let onLogout: () -> Void
@@ -90,6 +92,26 @@ struct ProfileView: View {
                 rowId: nil,
                 onDone: {
                     showAddInstrument = false
+                    Task { await viewModel.load() }
+                },
+                onSessionExpired: onSessionExpired
+            )
+        }
+        .navigationDestination(item: $editBandId) { bandId in
+            ProfileBandView(
+                rowId: bandId,
+                onDone: {
+                    editBandId = nil
+                    Task { await viewModel.load() }
+                },
+                onSessionExpired: onSessionExpired
+            )
+        }
+        .navigationDestination(isPresented: $showAddBand) {
+            ProfileBandView(
+                rowId: nil,
+                onDone: {
+                    showAddBand = false
                     Task { await viewModel.load() }
                 },
                 onSessionExpired: onSessionExpired
@@ -367,12 +389,23 @@ struct ProfileView: View {
                             .padding(.vertical, 12)
                     }
                     bandRow(band)
+                        .onTapGesture {
+                            editBandId = band.id
+                        }
                 }
             } else {
                 Text("No bands yet.")
                     .font(.greywireBody)
                     .foregroundStyle(Color.greywireMuted)
             }
+
+            Spacer().frame(height: 16)
+
+            GreywireGhostButton(
+                title: "Add band",
+                action: { showAddBand = true }
+            )
+            .accessibilityIdentifier("add-band-button")
         }
         .accessibilityIdentifier("profile-bands")
         Spacer().frame(height: 32)
@@ -409,21 +442,30 @@ struct ProfileView: View {
     }
 
     private func bandRow(_ band: ProfileBand) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(band.bandName)
-                .font(.greywireTitle)
-                .foregroundStyle(Color.greywireText)
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(band.bandName)
+                    .font(.greywireTitle)
+                    .foregroundStyle(Color.greywireText)
 
-            let details = [band.role, band.years.isEmpty ? nil : band.years]
-                .compactMap { $0 }
-                .joined(separator: " · ")
+                let details = [band.role, band.years.isEmpty ? nil : band.years]
+                    .compactMap { $0 }
+                    .joined(separator: " · ")
 
-            if !details.isEmpty {
-                Text(details)
-                    .font(.greywireCaption)
-                    .foregroundStyle(Color.greywireMuted)
+                if !details.isEmpty {
+                    Text(details)
+                        .font(.greywireCaption)
+                        .foregroundStyle(Color.greywireMuted)
+                }
             }
+
+            Spacer()
+
+            Image(systemName: "pencil")
+                .font(.caption)
+                .foregroundStyle(Color.greywireMuted)
         }
+        .contentShape(Rectangle())
         .accessibilityIdentifier("profile-band-\(band.id)")
     }
 

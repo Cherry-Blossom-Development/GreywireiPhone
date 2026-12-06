@@ -517,6 +517,15 @@ struct PhotoResponse: Decodable, Sendable {
     let photoPath: String?
 }
 
+/// Request to add or update a band on the musician profile.
+struct BandHistoryUpdate: Encodable, Sendable {
+    let bandName: String
+    let role: String?
+    let startYear: Int?
+    let endYear: Int?
+    let isCurrent: Bool
+}
+
 // MARK: - Band Detail Models
 
 /// A person in a band: active, or invited and not yet answered.

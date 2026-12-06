@@ -254,6 +254,20 @@ actor APIClient {
         await delete("/api/profile/musician/instruments/\(id)", authenticated: true)
     }
 
+    func addBand(bandName: String, role: String?, startYear: Int?, endYear: Int?, isCurrent: Bool) async -> AuthResult<MusicianUpdateResponse> {
+        let update = BandHistoryUpdate(bandName: bandName, role: role, startYear: startYear, endYear: endYear, isCurrent: isCurrent)
+        return await post("/api/profile/musician/bands", body: update, authenticated: true)
+    }
+
+    func updateBand(id: Int, bandName: String, role: String?, startYear: Int?, endYear: Int?, isCurrent: Bool) async -> AuthResult<MusicianUpdateResponse> {
+        let update = BandHistoryUpdate(bandName: bandName, role: role, startYear: startYear, endYear: endYear, isCurrent: isCurrent)
+        return await put("/api/profile/musician/bands/\(id)", body: update, authenticated: true)
+    }
+
+    func removeBand(id: Int) async -> AuthResult<MusicianUpdateResponse> {
+        await delete("/api/profile/musician/bands/\(id)", authenticated: true)
+    }
+
     /// Upload a profile photo. The image should already be resized and JPEG-encoded.
     func uploadPhoto(jpeg: Data) async -> AuthResult<PhotoResponse> {
         guard let token = await KeychainManager.shared.getToken() else {

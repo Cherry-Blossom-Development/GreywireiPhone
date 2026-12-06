@@ -62,7 +62,10 @@ struct MainTabView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             // Bottom tab bar
-            GreywireTabBar(selected: $selectedTab) { tab in
+            GreywireTabBar(
+                selected: $selectedTab,
+                chatUnreadCount: chatViewModel.totalUnreadCount
+            ) { tab in
                 selectedTab = tab
             }
         }

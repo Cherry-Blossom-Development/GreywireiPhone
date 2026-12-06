@@ -42,6 +42,7 @@ enum GreywireTab: String, CaseIterable {
 /// header border), copper for the selected tab, mono labels.
 struct GreywireTabBar: View {
     @Binding var selected: GreywireTab
+    var chatUnreadCount: Int = 0
     let onSelect: (GreywireTab) -> Void
 
     var body: some View {
@@ -56,8 +57,21 @@ struct GreywireTabBar: View {
                         onSelect(tab)
                     } label: {
                         VStack(spacing: 4) {
-                            Image(systemName: tab.icon)
-                                .font(.system(size: 20))
+                            ZStack(alignment: .topTrailing) {
+                                Image(systemName: tab.icon)
+                                    .font(.system(size: 20))
+
+                                // Badge for chat tab
+                                if tab == .chat && chatUnreadCount > 0 {
+                                    Text(chatUnreadCount > 99 ? "99+" : "\(chatUnreadCount)")
+                                        .font(.system(size: 10, weight: .medium))
+                                        .foregroundStyle(Color.greywireBg)
+                                        .padding(.horizontal, 4)
+                                        .padding(.vertical, 1)
+                                        .background(Capsule().fill(Color.greywireCopper))
+                                        .offset(x: 10, y: -6)
+                                }
+                            }
                             Text(tab.label)
                                 .font(.plexMono(11, weight: .regular))
                         }

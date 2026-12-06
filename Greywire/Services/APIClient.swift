@@ -129,6 +129,15 @@ actor APIClient {
         await delete("/api/friends/block/\(userId)", authenticated: true)
     }
 
+    func blockUser(userId: Int) async -> AuthResult<FriendActionResponse> {
+        await post("/api/friends/block/\(userId)", body: EmptyBody(), authenticated: true)
+    }
+
+    func getUserProfile(handle: String) async -> AuthResult<ProfileResponse> {
+        let encoded = handle.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? handle
+        return await get("/api/profile/\(encoded)", authenticated: true)
+    }
+
     // MARK: - Chat
 
     func getChatRooms() async -> AuthResult<ChatRoomsResponse> {

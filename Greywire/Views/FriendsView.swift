@@ -3,10 +3,12 @@ import SwiftUI
 /// The Friends tab showing the user's friends list and friend requests.
 struct FriendsView: View {
     @State private var viewModel = FriendsViewModel()
+    @State private var viewProfileHandle: String?
     let onSessionExpired: () -> Void
     let onOpenChat: (ChatRoom) -> Void
 
     var body: some View {
+        NavigationStack {
         VStack(spacing: 0) {
             // Top bar with title
             FriendsTopBar(title: "Friends")
@@ -68,6 +70,14 @@ struct FriendsView: View {
                 onOpenChat(room)
             }
         }
+        .navigationDestination(item: $viewProfileHandle) { handle in
+            UserProfileView(
+                handle: handle,
+                onSessionExpired: onSessionExpired,
+                onOpenChat: onOpenChat
+            )
+        }
+        }
     }
 
     // MARK: - Friends List Content
@@ -84,6 +94,9 @@ struct FriendsView: View {
                 FriendRow(
                     friend: friend,
                     isOpeningDm: viewModel.openingDmFor == friend.id,
+                    onViewProfile: {
+                        viewProfileHandle = friend.handle
+                    },
                     onMessage: {
                         Task { await viewModel.messageFriend(friend) }
                     },
@@ -222,10 +235,14 @@ struct FriendsView: View {
             ForEach(viewModel.found) { person in
                 FoundPersonRow(
                     person: person,
-                    isSending: viewModel.sending.contains(person.id)
-                ) {
-                    Task { await viewModel.sendRequest(to: person) }
-                }
+                    isSending: viewModel.sending.contains(person.id),
+                    onViewProfile: {
+                        viewProfileHandle = person.handle
+                    },
+                    onAdd: {
+                        Task { await viewModel.sendRequest(to: person) }
+                    }
+                )
                 .padding(.bottom, 8)
             }
         }
@@ -252,9 +269,15 @@ struct FriendsView: View {
             Spacer().frame(height: 12)
 
             ForEach(viewModel.blocked) { person in
-                BlockedPersonRow(person: person) {
-                    Task { await viewModel.unblock(person) }
-                }
+                BlockedPersonRow(
+                    person: person,
+                    onViewProfile: {
+                        viewProfileHandle = person.handle
+                    },
+                    onUnblock: {
+                        Task { await viewModel.unblock(person) }
+                    }
+                )
                 .padding(.bottom, 8)
             }
         }
@@ -337,6 +360,7 @@ private struct FriendsSectionPicker: View {
 private struct FriendRow: View {
     let friend: Friend
     let isOpeningDm: Bool
+    let onViewProfile: () -> Void
     let onMessage: () -> Void
     let onRemove: () -> Void
 
@@ -345,30 +369,36 @@ private struct FriendRow: View {
     var body: some View {
         GreywireCard {
             HStack(spacing: 12) {
-                // Avatar
-                ProfileAvatar(photoPath: friend.photoPath, name: friend.displayName, size: 44)
-                    .overlay(alignment: .bottomTrailing) {
-                        // Online indicator
-                        if friend.isOnline == true {
-                            Circle()
-                                .fill(Color.greywireSignal)
-                                .frame(width: 12, height: 12)
-                                .overlay {
-                                    Circle()
-                                        .strokeBorder(Color.greywireSurface, lineWidth: 2)
-                                }
+                // Avatar (tappable to view profile)
+                Button(action: onViewProfile) {
+                    ProfileAvatar(photoPath: friend.photoPath, name: friend.displayName, size: 44)
+                        .overlay(alignment: .bottomTrailing) {
+                            // Online indicator
+                            if friend.isOnline == true {
+                                Circle()
+                                    .fill(Color.greywireSignal)
+                                    .frame(width: 12, height: 12)
+                                    .overlay {
+                                        Circle()
+                                            .strokeBorder(Color.greywireSurface, lineWidth: 2)
+                                    }
+                            }
                         }
-                    }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(friend.displayName)
-                        .font(.greywireTitle)
-                        .foregroundStyle(Color.greywireText)
-
-                    Text("@\(friend.handle)")
-                        .font(.greywireMonoSmall)
-                        .foregroundStyle(Color.greywireMuted)
                 }
+
+                // Name (tappable to view profile)
+                Button(action: onViewProfile) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(friend.displayName)
+                            .font(.greywireTitle)
+                            .foregroundStyle(Color.greywireText)
+
+                        Text("@\(friend.handle)")
+                            .font(.greywireMonoSmall)
+                            .foregroundStyle(Color.greywireMuted)
+                    }
+                }
+                .buttonStyle(.plain)
 
                 Spacer()
 
@@ -535,23 +565,30 @@ private struct SentRequestRow: View {
 private struct FoundPersonRow: View {
     let person: FoundUser
     let isSending: Bool
+    let onViewProfile: () -> Void
     let onAdd: () -> Void
 
     var body: some View {
         GreywireCard {
             HStack(spacing: 12) {
-                // Avatar
-                ProfileAvatar(photoPath: person.photoPath, name: person.displayName, size: 44)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(person.displayName)
-                        .font(.greywireTitle)
-                        .foregroundStyle(Color.greywireText)
-
-                    Text("@\(person.handle)")
-                        .font(.greywireMonoSmall)
-                        .foregroundStyle(Color.greywireMuted)
+                // Avatar (tappable to view profile)
+                Button(action: onViewProfile) {
+                    ProfileAvatar(photoPath: person.photoPath, name: person.displayName, size: 44)
                 }
+
+                // Name (tappable to view profile)
+                Button(action: onViewProfile) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(person.displayName)
+                            .font(.greywireTitle)
+                            .foregroundStyle(Color.greywireText)
+
+                        Text("@\(person.handle)")
+                            .font(.greywireMonoSmall)
+                            .foregroundStyle(Color.greywireMuted)
+                    }
+                }
+                .buttonStyle(.plain)
 
                 Spacer()
 
@@ -586,23 +623,30 @@ private struct FoundPersonRow: View {
 
 private struct BlockedPersonRow: View {
     let person: FoundUser
+    let onViewProfile: () -> Void
     let onUnblock: () -> Void
 
     var body: some View {
         GreywireCard {
             HStack(spacing: 12) {
-                // Avatar
-                ProfileAvatar(photoPath: person.photoPath, name: person.displayName, size: 44)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(person.displayName)
-                        .font(.greywireTitle)
-                        .foregroundStyle(Color.greywireText)
-
-                    Text("@\(person.handle)")
-                        .font(.greywireMonoSmall)
-                        .foregroundStyle(Color.greywireMuted)
+                // Avatar (tappable to view profile)
+                Button(action: onViewProfile) {
+                    ProfileAvatar(photoPath: person.photoPath, name: person.displayName, size: 44)
                 }
+
+                // Name (tappable to view profile)
+                Button(action: onViewProfile) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(person.displayName)
+                            .font(.greywireTitle)
+                            .foregroundStyle(Color.greywireText)
+
+                        Text("@\(person.handle)")
+                            .font(.greywireMonoSmall)
+                            .foregroundStyle(Color.greywireMuted)
+                    }
+                }
+                .buttonStyle(.plain)
 
                 Spacer()
 

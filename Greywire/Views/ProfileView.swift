@@ -6,6 +6,7 @@ struct ProfileView: View {
     @State private var viewModel = ProfileViewModel()
     @State private var showEditProfile = false
     @State private var showSettings = false
+    @State private var showEditMusicBio = false
     @State private var editInstrumentId: Int?
     @State private var showAddInstrument = false
     @State private var editBandId: Int?
@@ -130,6 +131,15 @@ struct ProfileView: View {
         .navigationDestination(isPresented: $showSettings) {
             SettingsView(
                 handle: viewModel.profile?.handle,
+                onSessionExpired: onSessionExpired
+            )
+        }
+        .navigationDestination(isPresented: $showEditMusicBio) {
+            MusicBioView(
+                onSaved: {
+                    showEditMusicBio = false
+                    Task { await viewModel.load() }
+                },
                 onSessionExpired: onSessionExpired
             )
         }
@@ -321,6 +331,14 @@ struct ProfileView: View {
             } else {
                 HtmlText(html: musician.bio!)
             }
+
+            Spacer().frame(height: 16)
+
+            GreywireGhostButton(
+                title: "Edit music bio",
+                action: { showEditMusicBio = true }
+            )
+            .accessibilityIdentifier("edit-music-bio-button")
 
             Divider()
                 .background(Color.greywireLine)

@@ -14,6 +14,7 @@
 		0AFBE526967BAF34B170E580 /* FriendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D60E18D1E333349791802D /* FriendsView.swift */; };
 		11DDDDD361989B6E2E4807E2 /* SessionsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0781D3681EC952D5A44FDB31 /* SessionsViewModel.swift */; };
 		127C8290403716EBC4D76B00 /* ProfileInstrumentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74A5847E416AE806043D49A7 /* ProfileInstrumentView.swift */; };
+		149CABF994733D6E1E3302F5 /* MusicBioViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5513DD1E6B8255DFED5E7E94 /* MusicBioViewModel.swift */; };
 		156D4D05B0ACD7B8E70EFE70 /* SignupViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92484777CA3B65E7498DCD36 /* SignupViewModel.swift */; };
 		17C9ACAC4B116F8CD432FEBE /* plexmono_regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2277046C12B5E080764808FE /* plexmono_regular.ttf */; };
 		240EA65E09538A0DF5771093 /* ClaimPedalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8FC6DD4C3D6608C26C5CB7F /* ClaimPedalView.swift */; };
@@ -50,6 +51,7 @@
 		B38E42B444569D7937CC529B /* ProfileEditViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBF2294205E96DACBB7114B2 /* ProfileEditViewModel.swift */; };
 		B94BAE86D9F889960918BDEC /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E7D6552AFA4F85CADD7DE7 /* KeychainManager.swift */; };
 		C0DBCFF24D8852FE13F7FE0E /* ForgotPasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 615DD7E0A1C821CDE7EF02C6 /* ForgotPasswordView.swift */; };
+		C5A73B05B273E85DE1E70C85 /* MusicBioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EFF3CD782D6753DD63698E /* MusicBioView.swift */; };
 		C5AAF2103530515D549046E8 /* TabViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82973A6B40D6E120FC16C577 /* TabViews.swift */; };
 		CDE6AF07E949D9420BFEC5D5 /* ProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8068C20C3275CBFF8F4DE0D /* ProfileViewModel.swift */; };
 		D03E346AC1B3DFDA952208A5 /* ProfileInstrumentViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCA3BD3C9FDC67DE052F22E /* ProfileInstrumentViewModel.swift */; };
@@ -86,6 +88,7 @@
 		4E2C43CBC2D80A1FF8602B1A /* LoginViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginViewModel.swift; sourceTree = "<group>"; };
 		4E339E986576650C9E11F072 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
 		505E4C566C251CDB1B6A6F12 /* ProfileComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileComponents.swift; sourceTree = "<group>"; };
+		5513DD1E6B8255DFED5E7E94 /* MusicBioViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicBioViewModel.swift; sourceTree = "<group>"; };
 		55D929B9D7B75F2C6E72310D /* UserProfileViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserProfileViewModel.swift; sourceTree = "<group>"; };
 		5F4A3A16D5F2B9D0E0793E31 /* GreywireComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GreywireComponents.swift; sourceTree = "<group>"; };
 		5FB6A3437797455803264DC2 /* SessionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionsView.swift; sourceTree = "<group>"; };
@@ -115,6 +118,7 @@
 		B89AD18CDDAAC0D05056A7C2 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		B8FC6DD4C3D6608C26C5CB7F /* ClaimPedalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaimPedalView.swift; sourceTree = "<group>"; };
 		BD515BB5BF39A1AFD5E2F1FF /* SocketManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketManager.swift; sourceTree = "<group>"; };
+		C0EFF3CD782D6753DD63698E /* MusicBioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicBioView.swift; sourceTree = "<group>"; };
 		C80134368F34AA44AFCBFA6B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		C840143A5E531844D1C80C6E /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		CA28A82B549072FF40474C04 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
@@ -185,6 +189,7 @@
 				0737F976819F1553DC4C01F7 /* LegalView.swift */,
 				F6B4B671BFFCC75079921849 /* LoginView.swift */,
 				7275FB4429BD5909C49B3DD2 /* MainTabView.swift */,
+				C0EFF3CD782D6753DD63698E /* MusicBioView.swift */,
 				4518DC2FB867015233CDD17A /* MyPedalsView.swift */,
 				78B48F6DBC00783C5806A05A /* PaywallView.swift */,
 				AE95C49CA8B1FD52D702AAFA /* PrivacyPolicyView.swift */,
@@ -238,6 +243,7 @@
 				D980A0A60C3C0514F5E2C4A2 /* FriendsViewModel.swift */,
 				21E650786E4288925DC4A714 /* HomeViewModel.swift */,
 				4E2C43CBC2D80A1FF8602B1A /* LoginViewModel.swift */,
+				5513DD1E6B8255DFED5E7E94 /* MusicBioViewModel.swift */,
 				86787E3F5D8FD03065FDFF1D /* MyPedalsViewModel.swift */,
 				D048138D2038BF2752E75724 /* ProfileBandViewModel.swift */,
 				DBF2294205E96DACBB7114B2 /* ProfileEditViewModel.swift */,
@@ -395,6 +401,8 @@
 				D14911DF985FA48EEB86D294 /* LoginViewModel.swift in Sources */,
 				38C035D324C3B3CFA806B392 /* MainTabView.swift in Sources */,
 				27C0049203D8EC02F286EADD /* Models.swift in Sources */,
+				C5A73B05B273E85DE1E70C85 /* MusicBioView.swift in Sources */,
+				149CABF994733D6E1E3302F5 /* MusicBioViewModel.swift in Sources */,
 				D6F96A17FE394BAF4FF37E5A /* MyPedalsView.swift in Sources */,
 				8B6FC36368BA492E1CA9CEFB /* MyPedalsViewModel.swift in Sources */,
 				66DFCC059C0C17B07779D398 /* PaywallView.swift in Sources */,

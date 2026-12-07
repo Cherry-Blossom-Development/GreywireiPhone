@@ -413,6 +413,41 @@ actor APIClient {
         return await post("/api/moderation/flag", body: request, authenticated: true)
     }
 
+    // MARK: - Settings
+
+    func getNotificationSettings() async -> AuthResult<NotificationSettings> {
+        await get("/api/user/notification-settings", authenticated: true)
+    }
+
+    func updateNotificationSettings(_ settings: NotificationSettings) async -> AuthResult<MessageResponse> {
+        await put("/api/user/notification-settings", body: settings, authenticated: true)
+    }
+
+    func getAlternateEmail() async -> AuthResult<AlternateEmail> {
+        await get("/api/user/alternate-email", authenticated: true)
+    }
+
+    /// Sets the alternate email address (sends a confirmation email).
+    /// Pass an empty string to remove the alternate email.
+    func setAlternateEmail(_ address: String) async -> AuthResult<MessageResponse> {
+        let request = AlternateEmailRequest(alternateEmail: address)
+        return await put("/api/user/alternate-email", body: request, authenticated: true)
+    }
+
+    func resendAlternateEmailConfirmation() async -> AuthResult<MessageResponse> {
+        await post("/api/user/alternate-email/resend", body: EmptyBody(), authenticated: true)
+    }
+
+    func setAlternateEmailNotify(_ enabled: Bool) async -> AuthResult<MessageResponse> {
+        let request = AlternateEmailNotifyRequest(enabled: enabled)
+        return await put("/api/user/alternate-email/notify", body: request, authenticated: true)
+    }
+
+    /// Request account deletion. An administrator processes the request.
+    func requestAccountDeletion() async -> AuthResult<MessageResponse> {
+        await post("/api/profile/deletion-request", body: EmptyBody(), authenticated: true)
+    }
+
     /// Uploads a session recording. The server transcodes before answering, so this can take a while.
     func uploadSession(
         fileURL: URL,

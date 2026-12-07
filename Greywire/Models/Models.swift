@@ -626,6 +626,100 @@ struct SetlistSongsResponse: Decodable, Sendable {
     let songs: [String]?
 }
 
+// MARK: - Settings Models
+
+/// Notification preferences from user_settings.
+struct NotificationSettings: Codable, Sendable, Equatable {
+    var notificationsEnabled: Bool
+    var notifyChatMessages: Bool
+    var notifyFriendRequests: Bool
+    /// "Comments on your content" on the web (notify_blog_comments in the backend).
+    var notifyComments: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case notificationsEnabled = "notifications_enabled"
+        case notifyChatMessages = "notify_chat_messages"
+        case notifyFriendRequests = "notify_friend_requests"
+        case notifyComments = "notify_blog_comments"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        // The backend sends booleans as true/false when there's no row yet,
+        // but as 0/1 once a row exists. Decode both.
+        notificationsEnabled = try Self.decodeLenientBool(container, key: .notificationsEnabled) ?? true
+        notifyChatMessages = try Self.decodeLenientBool(container, key: .notifyChatMessages) ?? true
+        notifyFriendRequests = try Self.decodeLenientBool(container, key: .notifyFriendRequests) ?? true
+        notifyComments = try Self.decodeLenientBool(container, key: .notifyComments) ?? true
+    }
+
+    private static func decodeLenientBool(_ container: KeyedDecodingContainer<CodingKeys>, key: CodingKeys) throws -> Bool? {
+        if let boolValue = try? container.decode(Bool.self, forKey: key) {
+            return boolValue
+        }
+        if let intValue = try? container.decode(Int.self, forKey: key) {
+            return intValue != 0
+        }
+        return nil
+    }
+
+    init(notificationsEnabled: Bool = true, notifyChatMessages: Bool = true, notifyFriendRequests: Bool = true, notifyComments: Bool = true) {
+        self.notificationsEnabled = notificationsEnabled
+        self.notifyChatMessages = notifyChatMessages
+        self.notifyFriendRequests = notifyFriendRequests
+        self.notifyComments = notifyComments
+    }
+}
+
+/// Alternate email address for account notices.
+struct AlternateEmail: Decodable, Sendable {
+    let address: String?
+    let verified: Bool
+    let sendNotices: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case address = "alternate_email"
+        case verified = "alternate_email_verified"
+        case sendNotices = "send_notices_to_alternate_email"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        address = try container.decodeIfPresent(String.self, forKey: .address)
+        // Decode booleans that may come as 0/1
+        verified = Self.decodeLenientBool(container, key: .verified) ?? false
+        sendNotices = Self.decodeLenientBool(container, key: .sendNotices) ?? false
+    }
+
+    private static func decodeLenientBool(_ container: KeyedDecodingContainer<CodingKeys>, key: CodingKeys) -> Bool? {
+        if let boolValue = try? container.decode(Bool.self, forKey: key) {
+            return boolValue
+        }
+        if let intValue = try? container.decode(Int.self, forKey: key) {
+            return intValue != 0
+        }
+        return nil
+    }
+
+    init(address: String? = nil, verified: Bool = false, sendNotices: Bool = false) {
+        self.address = address
+        self.verified = verified
+        self.sendNotices = sendNotices
+    }
+}
+
+struct AlternateEmailRequest: Encodable, Sendable {
+    let alternateEmail: String
+
+    enum CodingKeys: String, CodingKey {
+        case alternateEmail = "alternate_email"
+    }
+}
+
+struct AlternateEmailNotifyRequest: Encodable, Sendable {
+    let enabled: Bool
+}
+
 // MARK: - Auth Result
 
 enum AuthResult<T: Sendable>: Sendable {

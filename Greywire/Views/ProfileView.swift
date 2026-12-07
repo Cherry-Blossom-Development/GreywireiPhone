@@ -5,6 +5,7 @@ import PhotosUI
 struct ProfileView: View {
     @State private var viewModel = ProfileViewModel()
     @State private var showEditProfile = false
+    @State private var showSettings = false
     @State private var editInstrumentId: Int?
     @State private var showAddInstrument = false
     @State private var editBandId: Int?
@@ -46,6 +47,15 @@ struct ProfileView: View {
                                 action: { showEditProfile = true }
                             )
                             .accessibilityIdentifier("edit-profile-button")
+
+                            Spacer().frame(height: 12)
+
+                            // Settings button
+                            GreywireGhostButton(
+                                title: "Settings",
+                                action: { showSettings = true }
+                            )
+                            .accessibilityIdentifier("settings-button")
                         }
 
                         Spacer().frame(height: 32)
@@ -114,6 +124,12 @@ struct ProfileView: View {
                     showAddBand = false
                     Task { await viewModel.load() }
                 },
+                onSessionExpired: onSessionExpired
+            )
+        }
+        .navigationDestination(isPresented: $showSettings) {
+            SettingsView(
+                handle: viewModel.profile?.handle,
                 onSessionExpired: onSessionExpired
             )
         }

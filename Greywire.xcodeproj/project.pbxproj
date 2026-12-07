@@ -55,11 +55,13 @@
 		D03E346AC1B3DFDA952208A5 /* ProfileInstrumentViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCA3BD3C9FDC67DE052F22E /* ProfileInstrumentViewModel.swift */; };
 		D10B2E63C09A6257DA5FA76A /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA28A82B549072FF40474C04 /* Typography.swift */; };
 		D14911DF985FA48EEB86D294 /* LoginViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E2C43CBC2D80A1FF8602B1A /* LoginViewModel.swift */; };
+		D33FF24A7C868EA5407DF117 /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C840143A5E531844D1C80C6E /* SettingsViewModel.swift */; };
 		D6F96A17FE394BAF4FF37E5A /* MyPedalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4518DC2FB867015233CDD17A /* MyPedalsView.swift */; };
 		D76C3869CF1AFAF710CE7933 /* EulaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B94426664653E472D8F36A /* EulaView.swift */; };
 		DAE4DB04D15DD9913F68DDEE /* BandViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9001C7421A335EE353D417E7 /* BandViews.swift */; };
 		DC05E8FECA4644485A12A133 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1336851263B4E10003492EAA /* APIClient.swift */; };
 		DE2D8525DD66C7972754D8FD /* SessionUploadViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF4146311295CBB99BFEAF04 /* SessionUploadViewModel.swift */; };
+		DF5B446227897FED88C67E1E /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80134368F34AA44AFCBFA6B /* SettingsView.swift */; };
 		EBBF2A32D1D864563456C604 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FF80D3305621C291908EFAA /* Config.swift */; };
 		F07C12FF1966BD257A37C351 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E339E986576650C9E11F072 /* AuthService.swift */; };
 		F2ADD35FC7B5C4E4238BFFB4 /* GreywireComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F4A3A16D5F2B9D0E0793E31 /* GreywireComponents.swift */; };
@@ -113,6 +115,8 @@
 		B89AD18CDDAAC0D05056A7C2 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		B8FC6DD4C3D6608C26C5CB7F /* ClaimPedalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaimPedalView.swift; sourceTree = "<group>"; };
 		BD515BB5BF39A1AFD5E2F1FF /* SocketManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketManager.swift; sourceTree = "<group>"; };
+		C80134368F34AA44AFCBFA6B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		C840143A5E531844D1C80C6E /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		CA28A82B549072FF40474C04 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
 		D048138D2038BF2752E75724 /* ProfileBandViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileBandViewModel.swift; sourceTree = "<group>"; };
 		D1091BBB3CE4202E9A82FEE2 /* spacegrotesk_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = spacegrotesk_regular.ttf; sourceTree = "<group>"; };
@@ -191,6 +195,7 @@
 				9A75EE70DD072EA14CB241F9 /* QRScannerView.swift */,
 				5FB6A3437797455803264DC2 /* SessionsView.swift */,
 				3111C98A2EB347E58965E46C /* SessionUploadView.swift */,
+				C80134368F34AA44AFCBFA6B /* SettingsView.swift */,
 				DAD4B11DF890E7930C8B8116 /* SignupView.swift */,
 				82973A6B40D6E120FC16C577 /* TabViews.swift */,
 				FF037076F4E312506C246FEB /* UserProfileView.swift */,
@@ -240,6 +245,7 @@
 				B8068C20C3275CBFF8F4DE0D /* ProfileViewModel.swift */,
 				0781D3681EC952D5A44FDB31 /* SessionsViewModel.swift */,
 				AF4146311295CBB99BFEAF04 /* SessionUploadViewModel.swift */,
+				C840143A5E531844D1C80C6E /* SettingsViewModel.swift */,
 				92484777CA3B65E7498DCD36 /* SignupViewModel.swift */,
 				55D929B9D7B75F2C6E72310D /* UserProfileViewModel.swift */,
 			);
@@ -407,6 +413,8 @@
 				DE2D8525DD66C7972754D8FD /* SessionUploadViewModel.swift in Sources */,
 				352D19B3A93E879F46C90228 /* SessionsView.swift in Sources */,
 				11DDDDD361989B6E2E4807E2 /* SessionsViewModel.swift in Sources */,
+				DF5B446227897FED88C67E1E /* SettingsView.swift in Sources */,
+				D33FF24A7C868EA5407DF117 /* SettingsViewModel.swift in Sources */,
 				6542E16FAAB85F2069568AE6 /* SignupView.swift in Sources */,
 				156D4D05B0ACD7B8E70EFE70 /* SignupViewModel.swift in Sources */,
 				8F79708863293CFA7D6DD599 /* SocketManager.swift in Sources */,

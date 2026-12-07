@@ -40,6 +40,7 @@
 		66EF46BE341794573F843DBA /* FriendsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D980A0A60C3C0514F5E2C4A2 /* FriendsViewModel.swift */; };
 		72F97201DEA2C67925CEBC8F /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC3329429AC2F0F48B2027C /* ProfileView.swift */; };
 		883B1EF0D08C52B76172E44D /* SessionUploadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3111C98A2EB347E58965E46C /* SessionUploadView.swift */; };
+		8B6FC36368BA492E1CA9CEFB /* MyPedalsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86787E3F5D8FD03065FDFF1D /* MyPedalsViewModel.swift */; };
 		8F79708863293CFA7D6DD599 /* SocketManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD515BB5BF39A1AFD5E2F1FF /* SocketManager.swift */; };
 		928E39C2601CA3994F939928 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B4B671BFFCC75079921849 /* LoginView.swift */; };
 		A0465A4F1E5F1D78AE3E978A /* BandViewModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39EB67B1EC694C5260B63931 /* BandViewModels.swift */; };
@@ -54,6 +55,7 @@
 		D03E346AC1B3DFDA952208A5 /* ProfileInstrumentViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCA3BD3C9FDC67DE052F22E /* ProfileInstrumentViewModel.swift */; };
 		D10B2E63C09A6257DA5FA76A /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA28A82B549072FF40474C04 /* Typography.swift */; };
 		D14911DF985FA48EEB86D294 /* LoginViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E2C43CBC2D80A1FF8602B1A /* LoginViewModel.swift */; };
+		D6F96A17FE394BAF4FF37E5A /* MyPedalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4518DC2FB867015233CDD17A /* MyPedalsView.swift */; };
 		D76C3869CF1AFAF710CE7933 /* EulaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B94426664653E472D8F36A /* EulaView.swift */; };
 		DAE4DB04D15DD9913F68DDEE /* BandViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9001C7421A335EE353D417E7 /* BandViews.swift */; };
 		DC05E8FECA4644485A12A133 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1336851263B4E10003492EAA /* APIClient.swift */; };
@@ -78,6 +80,7 @@
 		3111C98A2EB347E58965E46C /* SessionUploadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionUploadView.swift; sourceTree = "<group>"; };
 		39EB67B1EC694C5260B63931 /* BandViewModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandViewModels.swift; sourceTree = "<group>"; };
 		3FF80D3305621C291908EFAA /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
+		4518DC2FB867015233CDD17A /* MyPedalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyPedalsView.swift; sourceTree = "<group>"; };
 		4E2C43CBC2D80A1FF8602B1A /* LoginViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginViewModel.swift; sourceTree = "<group>"; };
 		4E339E986576650C9E11F072 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
 		505E4C566C251CDB1B6A6F12 /* ProfileComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileComponents.swift; sourceTree = "<group>"; };
@@ -95,6 +98,7 @@
 		84807226478CD410128CF3CF /* GreywireApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GreywireApp.swift; sourceTree = "<group>"; };
 		859E286FA1D0B1412645C376 /* Greywire.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Greywire.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		86063B65B9B63A7A38B61640 /* ChatViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatViewModel.swift; sourceTree = "<group>"; };
+		86787E3F5D8FD03065FDFF1D /* MyPedalsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyPedalsViewModel.swift; sourceTree = "<group>"; };
 		9001C7421A335EE353D417E7 /* BandViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandViews.swift; sourceTree = "<group>"; };
 		92484777CA3B65E7498DCD36 /* SignupViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignupViewModel.swift; sourceTree = "<group>"; };
 		99D1B633FDD3E073DB715296 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -177,6 +181,7 @@
 				0737F976819F1553DC4C01F7 /* LegalView.swift */,
 				F6B4B671BFFCC75079921849 /* LoginView.swift */,
 				7275FB4429BD5909C49B3DD2 /* MainTabView.swift */,
+				4518DC2FB867015233CDD17A /* MyPedalsView.swift */,
 				78B48F6DBC00783C5806A05A /* PaywallView.swift */,
 				AE95C49CA8B1FD52D702AAFA /* PrivacyPolicyView.swift */,
 				281BBC0CC181089E285D0849 /* ProfileBandView.swift */,
@@ -228,6 +233,7 @@
 				D980A0A60C3C0514F5E2C4A2 /* FriendsViewModel.swift */,
 				21E650786E4288925DC4A714 /* HomeViewModel.swift */,
 				4E2C43CBC2D80A1FF8602B1A /* LoginViewModel.swift */,
+				86787E3F5D8FD03065FDFF1D /* MyPedalsViewModel.swift */,
 				D048138D2038BF2752E75724 /* ProfileBandViewModel.swift */,
 				DBF2294205E96DACBB7114B2 /* ProfileEditViewModel.swift */,
 				7FCA3BD3C9FDC67DE052F22E /* ProfileInstrumentViewModel.swift */,
@@ -383,6 +389,8 @@
 				D14911DF985FA48EEB86D294 /* LoginViewModel.swift in Sources */,
 				38C035D324C3B3CFA806B392 /* MainTabView.swift in Sources */,
 				27C0049203D8EC02F286EADD /* Models.swift in Sources */,
+				D6F96A17FE394BAF4FF37E5A /* MyPedalsView.swift in Sources */,
+				8B6FC36368BA492E1CA9CEFB /* MyPedalsViewModel.swift in Sources */,
 				66DFCC059C0C17B07779D398 /* PaywallView.swift in Sources */,
 				504CF25C798448A7CBCA9E60 /* PrivacyPolicyView.swift in Sources */,
 				B13E1F56DC162000F8E68AC3 /* ProfileBandView.swift in Sources */,

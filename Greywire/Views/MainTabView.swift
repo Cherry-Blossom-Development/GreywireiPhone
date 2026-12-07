@@ -106,97 +106,137 @@ private struct HomeTabContent: View {
     let onOpenLegal: () -> Void
     let onSessionExpired: () -> Void
 
+    private var isMember: Bool {
+        viewModel.membership?.member == true
+    }
+
+    private var pedalCount: Int {
+        viewModel.membership?.pedals.count ?? 0
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            // Header (no sign out - that's moved to Profile)
-            GreywireHeader()
+        NavigationStack {
+            VStack(spacing: 0) {
+                // Header (no sign out - that's moved to Profile)
+                GreywireHeader()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    // Hero
-                    Spacer().frame(height: 40)
-                    Eyebrow(viewModel.username.map { "Signed in as \($0)" } ?? "Linework series")
-                    Text("Your pedalboard,\nconnected.")
-                        .font(.greywireDisplay)
-                        .foregroundStyle(Color.greywireText)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("home-title")
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // Hero
+                        Spacer().frame(height: 40)
+                        Eyebrow(viewModel.username.map { "Signed in as \($0)" } ?? "Linework series")
+                        Text("Your pedalboard,\nconnected.")
+                            .font(.greywireDisplay)
+                            .foregroundStyle(Color.greywireText)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("home-title")
 
-                    Spacer().frame(height: 12)
+                        Spacer().frame(height: 12)
 
-                    Text("Set up sounds and setlists here, and Switchyard changes every Linework pedal on your board with one tap.")
-                        .font(.greywireBody)
-                        .foregroundStyle(Color.greywireMuted)
+                        Text("Set up sounds and setlists here, and Switchyard changes every Linework pedal on your board with one tap.")
+                            .font(.greywireBody)
+                            .foregroundStyle(Color.greywireMuted)
 
-                    Spacer().frame(height: 40)
+                        Spacer().frame(height: 40)
 
-                    // Membership
-                    SectionDivider()
-                    Eyebrow("Membership")
-                    SectionHeading("Your Greywire account")
-                    Spacer().frame(height: 16)
-                    MembershipCardContent(
-                        viewModel: viewModel,
-                        onClaimPedal: onClaimPedal
-                    )
-                    .accessibilityIdentifier("membership-card")
-                    Spacer().frame(height: 40)
-
-                    // Pedals
-                    SectionDivider()
-                    Eyebrow("The pedals")
-                    SectionHeading("The first two Linework pedals")
-                    Spacer().frame(height: 16)
-
-                    ForEach(LineworkPedals) { pedal in
-                        PedalInfoCard(pedal: pedal)
+                        // Membership
+                        SectionDivider()
+                        Eyebrow("Membership")
+                        SectionHeading("Your Greywire account")
                         Spacer().frame(height: 16)
-                    }
+                        MembershipCardContent(
+                            viewModel: viewModel,
+                            onClaimPedal: onClaimPedal
+                        )
+                        .accessibilityIdentifier("membership-card")
 
-                    Spacer().frame(height: 40)
+                        // My Pedals card (only for members)
+                        if isMember {
+                            Spacer().frame(height: 16)
+                            NavigationLink {
+                                MyPedalsView(
+                                    onClaimPedal: onClaimPedal,
+                                    onSessionExpired: onSessionExpired
+                                )
+                            } label: {
+                                GreywireCard {
+                                    HStack {
+                                        Text("My Pedals")
+                                            .font(.greywireTitle)
+                                            .foregroundStyle(Color.greywireText)
+                                        Spacer()
+                                        Text("\(pedalCount)")
+                                            .font(.greywireBody)
+                                            .foregroundStyle(Color.greywireMuted)
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption)
+                                            .foregroundStyle(Color.greywireMuted)
+                                    }
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("my-pedals-card")
+                        }
 
-                    // Legal
-                    SectionDivider()
-                    Eyebrow("Legal")
-                    SectionHeading("Terms and policies")
-                    Spacer().frame(height: 16)
+                        Spacer().frame(height: 40)
 
-                    Button(action: onOpenLegal) {
-                        GreywireCard {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("Legal Documents")
-                                        .font(.greywireTitle)
-                                        .foregroundStyle(Color.greywireText)
-                                    Text("EULA, Privacy Policy")
-                                        .font(.greywireCaption)
+                        // Pedals
+                        SectionDivider()
+                        Eyebrow("The pedals")
+                        SectionHeading("The first two Linework pedals")
+                        Spacer().frame(height: 16)
+
+                        ForEach(LineworkPedals) { pedal in
+                            PedalInfoCard(pedal: pedal)
+                            Spacer().frame(height: 16)
+                        }
+
+                        Spacer().frame(height: 40)
+
+                        // Legal
+                        SectionDivider()
+                        Eyebrow("Legal")
+                        SectionHeading("Terms and policies")
+                        Spacer().frame(height: 16)
+
+                        Button(action: onOpenLegal) {
+                            GreywireCard {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Legal Documents")
+                                            .font(.greywireTitle)
+                                            .foregroundStyle(Color.greywireText)
+                                        Text("EULA, Privacy Policy")
+                                            .font(.greywireCaption)
+                                            .foregroundStyle(Color.greywireMuted)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption)
                                         .foregroundStyle(Color.greywireMuted)
                                 }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption)
-                                    .foregroundStyle(Color.greywireMuted)
                             }
                         }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("legal-card")
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("legal-card")
 
-                    Spacer().frame(height: 24)
+                        Spacer().frame(height: 24)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: 632, alignment: .center)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 16)
-                .frame(maxWidth: 632, alignment: .center)
-                .frame(maxWidth: .infinity)
             }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.greywireBg)
-        .task {
-            await viewModel.load()
-        }
-        .onChange(of: viewModel.sessionExpired) { _, expired in
-            if expired {
-                onSessionExpired()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.greywireBg)
+            .navigationBarHidden(true)
+            .task {
+                await viewModel.load()
+            }
+            .onChange(of: viewModel.sessionExpired) { _, expired in
+                if expired {
+                    onSessionExpired()
+                }
             }
         }
     }

@@ -406,6 +406,13 @@ actor APIClient {
         return await put("/api/bands/\(bandId)/setlists/\(setlistId)/songs", body: request, authenticated: true)
     }
 
+    // MARK: - Moderation
+
+    func flagContent(contentType: String, contentId: Int?, reason: String?) async -> AuthResult<FlagResponse> {
+        let request = FlagRequest(contentType: contentType, contentId: contentId, reason: reason)
+        return await post("/api/moderation/flag", body: request, authenticated: true)
+    }
+
     /// Uploads a session recording. The server transcodes before answering, so this can take a while.
     func uploadSession(
         fileURL: URL,

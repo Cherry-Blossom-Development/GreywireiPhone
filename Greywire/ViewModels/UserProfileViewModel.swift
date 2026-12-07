@@ -15,6 +15,11 @@ final class UserProfileViewModel {
     var blockBusy = false
     var blockError: String?
 
+    /// Flag/report state.
+    var flagBusy = false
+    var flagError: String?
+    var flagSent = false
+
     init(handle: String) {
         self.handle = handle
     }
@@ -93,6 +98,32 @@ final class UserProfileViewModel {
                 sessionExpired = true
             } else {
                 blockError = message
+            }
+        }
+    }
+
+    func flag(reason: String?) async {
+        guard let profile, !flagBusy, !flagSent else { return }
+
+        flagBusy = true
+        flagError = nil
+
+        let result = await APIClient.shared.flagContent(
+            contentType: "user",
+            contentId: profile.id,
+            reason: reason?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true ? nil : reason?.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+
+        flagBusy = false
+
+        switch result {
+        case .success:
+            flagSent = true
+        case .error(let message, let unauthorized, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                flagError = message
             }
         }
     }

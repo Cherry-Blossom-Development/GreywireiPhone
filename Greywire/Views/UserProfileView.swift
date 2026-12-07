@@ -4,6 +4,8 @@ import SwiftUI
 struct UserProfileView: View {
     @State private var viewModel: UserProfileViewModel
     @State private var showBlockConfirm = false
+    @State private var showFlagDialog = false
+    @State private var flagReason = ""
     @Environment(\.dismiss) private var dismiss
 
     let onSessionExpired: () -> Void
@@ -68,6 +70,20 @@ struct UserProfileView: View {
         } message: {
             Text("This also removes them from your friends and cancels any friend requests. They won't be able to message you. You can unblock them from the Friends tab.")
         }
+        .alert("Report @\(viewModel.handle)", isPresented: $showFlagDialog) {
+            TextField("Reason (optional)", text: $flagReason)
+            Button("Cancel", role: .cancel) {
+                flagReason = ""
+            }
+            Button("Report") {
+                Task {
+                    await viewModel.flag(reason: flagReason)
+                    flagReason = ""
+                }
+            }
+        } message: {
+            Text("Let our moderators know about this user.")
+        }
     }
 
     @ViewBuilder
@@ -102,6 +118,24 @@ struct UserProfileView: View {
                 .font(.greywireBody)
                 .foregroundStyle(Color.red)
                 .accessibilityIdentifier("block-error")
+        }
+
+        // Flag success message
+        if viewModel.flagSent {
+            Spacer().frame(height: 16)
+            Text("Thanks. Your report has gone to the moderators.")
+                .font(.greywireBody)
+                .foregroundStyle(Color.greywireSignal)
+                .accessibilityIdentifier("flag-success")
+        }
+
+        // Flag error
+        if let error = viewModel.flagError {
+            Spacer().frame(height: 16)
+            Text(error)
+                .font(.greywireBody)
+                .foregroundStyle(Color.red)
+                .accessibilityIdentifier("flag-error")
         }
 
         Spacer().frame(height: 24)
@@ -237,35 +271,60 @@ struct UserProfileView: View {
     private func actionButtons(_ profile: Profile) -> some View {
         let enabled = viewModel.isBlocked != nil && !viewModel.blockBusy
 
-        if viewModel.isBlocked == true {
-            // Unblock button
-            GreywireGhostButton(
-                title: viewModel.blockBusy ? "Unblocking..." : "Unblock",
-                action: { Task { await viewModel.unblock() } }
-            )
-            .disabled(!enabled)
-            .accessibilityIdentifier("unblock-user-button")
-        } else {
-            // Block button
-            Button {
-                showBlockConfirm = true
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "nosign")
-                        .font(.caption)
-                    Text(viewModel.blockBusy ? "Blocking..." : "Block")
-                        .font(.spaceGrotesk(14, weight: .medium))
-                }
-                .foregroundStyle(Color.greywireMuted)
-                .frame(maxWidth: .infinity)
-                .frame(height: 40)
-                .background(
-                    Capsule()
-                        .strokeBorder(Color.greywireLine, lineWidth: 1)
+        VStack(spacing: 12) {
+            if viewModel.isBlocked == true {
+                // Unblock button
+                GreywireGhostButton(
+                    title: viewModel.blockBusy ? "Unblocking..." : "Unblock",
+                    action: { Task { await viewModel.unblock() } }
                 )
+                .disabled(!enabled)
+                .accessibilityIdentifier("unblock-user-button")
+            } else {
+                // Block button
+                Button {
+                    showBlockConfirm = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "nosign")
+                            .font(.caption)
+                        Text(viewModel.blockBusy ? "Blocking..." : "Block")
+                            .font(.spaceGrotesk(14, weight: .medium))
+                    }
+                    .foregroundStyle(Color.greywireMuted)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 40)
+                    .background(
+                        Capsule()
+                            .strokeBorder(Color.greywireLine, lineWidth: 1)
+                    )
+                }
+                .disabled(!enabled)
+                .accessibilityIdentifier("block-user-button")
             }
-            .disabled(!enabled)
-            .accessibilityIdentifier("block-user-button")
+
+            // Flag/Report button (only show if not already reported)
+            if !viewModel.flagSent {
+                Button {
+                    showFlagDialog = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "flag")
+                            .font(.caption)
+                        Text(viewModel.flagBusy ? "Reporting..." : "Report")
+                            .font(.spaceGrotesk(14, weight: .medium))
+                    }
+                    .foregroundStyle(Color.greywireMuted)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 40)
+                    .background(
+                        Capsule()
+                            .strokeBorder(Color.greywireLine, lineWidth: 1)
+                    )
+                }
+                .disabled(viewModel.flagBusy)
+                .accessibilityIdentifier("flag-user-button")
+            }
         }
     }
 }

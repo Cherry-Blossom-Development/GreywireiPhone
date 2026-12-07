@@ -526,6 +526,20 @@ struct BandHistoryUpdate: Encodable, Sendable {
     let isCurrent: Bool
 }
 
+// MARK: - Moderation Models
+
+/// Request to flag/report content (user, message, etc).
+struct FlagRequest: Encodable, Sendable {
+    let contentType: String
+    let contentId: Int?
+    let reason: String?
+}
+
+/// Response from flagging content.
+struct FlagResponse: Decodable, Sendable {
+    let message: String?
+}
+
 // MARK: - Band Detail Models
 
 /// A person in a band: active, or invited and not yet answered.

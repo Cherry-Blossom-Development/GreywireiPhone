@@ -1010,6 +1010,155 @@ struct AddCollaboratorRequest: Encodable, Sendable {
     let role: String
 }
 
+// MARK: - Band Page Models
+
+struct BandPageMember: Decodable, Identifiable, Sendable {
+    let id: Int
+    let handle: String
+    let firstName: String?
+    let lastName: String?
+    let photoUrl: String?
+    let role: String
+    var instrumentIds: [Int]
+
+    enum CodingKeys: String, CodingKey {
+        case id, handle, role
+        case firstName = "first_name"
+        case lastName = "last_name"
+        case photoUrl = "photo_url"
+        case instrumentIds = "instrument_ids"
+    }
+
+    var displayName: String {
+        if let first = firstName, !first.isEmpty {
+            if let last = lastName, !last.isEmpty {
+                return "\(first) \(last)"
+            }
+            return first
+        }
+        return "@\(handle)"
+    }
+}
+
+struct BandPageSession: Decodable, Identifiable, Sendable {
+    let id: Int
+    let name: String?
+    let recordedAt: String?
+    let uploaderHandle: String
+    let instrumentName: String?
+    var onPage: Bool
+    var displayOrder: Int
+
+    enum CodingKeys: String, CodingKey {
+        case id, name
+        case recordedAt = "recorded_at"
+        case uploaderHandle = "uploader_handle"
+        case instrumentName = "instrument_name"
+        case onPage = "on_page"
+        case displayOrder = "display_order"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(Int.self, forKey: .id)
+        name = try container.decodeIfPresent(String.self, forKey: .name)
+        recordedAt = try container.decodeIfPresent(String.self, forKey: .recordedAt)
+        uploaderHandle = try container.decode(String.self, forKey: .uploaderHandle)
+        instrumentName = try container.decodeIfPresent(String.self, forKey: .instrumentName)
+        displayOrder = try container.decodeIfPresent(Int.self, forKey: .displayOrder) ?? 999
+
+        // Handle boolean/int for on_page
+        if let boolValue = try? container.decode(Bool.self, forKey: .onPage) {
+            onPage = boolValue
+        } else if let intValue = try? container.decode(Int.self, forKey: .onPage) {
+            onPage = intValue != 0
+        } else {
+            onPage = false
+        }
+    }
+}
+
+struct BandPageData: Decodable, Sendable {
+    let bandName: String
+    var bandUrl: String?
+    var story: String?
+    var backgroundPhotoUrl: String?
+    var backgroundColor: String?
+    var isPublished: Bool
+    let members: [BandPageMember]
+    let instruments: [Instrument]
+    let sessions: [BandPageSession]
+
+    enum CodingKeys: String, CodingKey {
+        case bandName = "band_name"
+        case bandUrl = "band_url"
+        case story
+        case backgroundPhotoUrl = "background_photo_url"
+        case backgroundColor = "background_color"
+        case isPublished = "is_published"
+        case members, instruments, sessions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        bandName = try container.decode(String.self, forKey: .bandName)
+        bandUrl = try container.decodeIfPresent(String.self, forKey: .bandUrl)
+        story = try container.decodeIfPresent(String.self, forKey: .story)
+        backgroundPhotoUrl = try container.decodeIfPresent(String.self, forKey: .backgroundPhotoUrl)
+        backgroundColor = try container.decodeIfPresent(String.self, forKey: .backgroundColor)
+        members = try container.decodeIfPresent([BandPageMember].self, forKey: .members) ?? []
+        instruments = try container.decodeIfPresent([Instrument].self, forKey: .instruments) ?? []
+        sessions = try container.decodeIfPresent([BandPageSession].self, forKey: .sessions) ?? []
+
+        // Handle boolean/int for is_published
+        if let boolValue = try? container.decode(Bool.self, forKey: .isPublished) {
+            isPublished = boolValue
+        } else if let intValue = try? container.decode(Int.self, forKey: .isPublished) {
+            isPublished = intValue != 0
+        } else {
+            isPublished = false
+        }
+    }
+}
+
+struct UpdateBandPageRequest: Encodable, Sendable {
+    let bandUrl: String?
+    let story: String?
+    let backgroundColor: String?
+    let isPublished: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case bandUrl = "band_url"
+        case story
+        case backgroundColor = "background_color"
+        case isPublished = "is_published"
+    }
+}
+
+struct BandPageBackgroundResponse: Decodable, Sendable {
+    let backgroundPhotoUrl: String?
+
+    enum CodingKeys: String, CodingKey {
+        case backgroundPhotoUrl = "background_photo_url"
+    }
+}
+
+struct SetMemberInstrumentsRequest: Encodable, Sendable {
+    let instrumentIds: [Int]
+
+    enum CodingKeys: String, CodingKey {
+        case instrumentIds = "instrument_ids"
+    }
+}
+
+struct SetBandPageSongsRequest: Encodable, Sendable {
+    let sessionIds: [Int]
+
+    enum CodingKeys: String, CodingKey {
+        case sessionIds = "session_ids"
+    }
+}
+
 // MARK: - Auth Result
 
 enum AuthResult<T: Sendable>: Sendable {

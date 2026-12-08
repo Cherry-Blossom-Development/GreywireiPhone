@@ -406,6 +406,52 @@ actor APIClient {
         return await put("/api/bands/\(bandId)/setlists/\(setlistId)/songs", body: request, authenticated: true)
     }
 
+    // MARK: - Band Pages
+
+    func getBandPage(bandId: Int) async -> AuthResult<BandPageData> {
+        await get("/api/bands/\(bandId)/page", authenticated: true)
+    }
+
+    func updateBandPage(
+        bandId: Int,
+        bandUrl: String?,
+        story: String?,
+        backgroundColor: String?,
+        isPublished: Bool
+    ) async -> AuthResult<MessageResponse> {
+        let request = UpdateBandPageRequest(
+            bandUrl: bandUrl,
+            story: story,
+            backgroundColor: backgroundColor,
+            isPublished: isPublished
+        )
+        return await put("/api/bands/\(bandId)/page", body: request, authenticated: true)
+    }
+
+    func uploadBandPageBackground(bandId: Int, imageData: Data) async -> AuthResult<BandPageBackgroundResponse> {
+        await uploadMultipart(
+            "/api/bands/\(bandId)/page/background",
+            fileData: imageData,
+            fieldName: "photo",
+            filename: "background.jpg",
+            mimeType: "image/jpeg"
+        )
+    }
+
+    func deleteBandPageBackground(bandId: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/bands/\(bandId)/page/background", authenticated: true)
+    }
+
+    func setBandPageMemberInstruments(bandId: Int, userId: Int, instrumentIds: [Int]) async -> AuthResult<MessageResponse> {
+        let request = SetMemberInstrumentsRequest(instrumentIds: instrumentIds)
+        return await put("/api/bands/\(bandId)/page/members/\(userId)/instruments", body: request, authenticated: true)
+    }
+
+    func setBandPageSongs(bandId: Int, sessionIds: [Int]) async -> AuthResult<MessageResponse> {
+        let request = SetBandPageSongsRequest(sessionIds: sessionIds)
+        return await put("/api/bands/\(bandId)/page/songs", body: request, authenticated: true)
+    }
+
     // MARK: - Moderation
 
     func flagContent(contentType: String, contentId: Int?, reason: String?) async -> AuthResult<FlagResponse> {
@@ -714,6 +760,82 @@ actor APIClient {
 
     private func patch<T: Decodable, B: Encodable>(_ path: String, body: B, authenticated: Bool = false) async -> AuthResult<T> {
         await request(path, method: "PATCH", body: body, authenticated: authenticated)
+    }
+
+    func uploadMultipart<T: Decodable>(
+        _ path: String,
+        fileData: Data,
+        fieldName: String,
+        filename: String,
+        mimeType: String
+    ) async -> AuthResult<T> {
+        guard let token = await KeychainManager.shared.getToken() else {
+            return .error("Not signed in", unauthorized: true)
+        }
+
+        guard let url = URL(string: "\(Config.baseURL)\(path)") else {
+            return .error("Invalid URL")
+        }
+
+        // Build multipart form data
+        let boundary = UUID().uuidString
+        var body = Data()
+
+        // File field
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"\(fieldName)\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
+        body.append(fileData)
+        body.append("\r\n".data(using: .utf8)!)
+        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("jwtToken=\(token)", forHTTPHeaderField: "Cookie")
+        request.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        request.httpBody = body
+        request.timeoutInterval = 120
+
+        do {
+            let (data, response) = try await session.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse else {
+                return .error("Invalid response")
+            }
+
+            // Handle new token
+            if let newToken = httpResponse.value(forHTTPHeaderField: "X-New-Token") {
+                await KeychainManager.shared.saveToken(newToken)
+            }
+
+            if httpResponse.statusCode == 401 {
+                return .error("Session expired", unauthorized: true)
+            }
+
+            if httpResponse.statusCode == 402 {
+                if let errorResponse = try? decoder.decode(ErrorResponse.self, from: data),
+                   let message = errorResponse.message {
+                    return .error(message, requiresSubscription: true)
+                }
+                return .error("Subscription required", requiresSubscription: true)
+            }
+
+            guard (200...299).contains(httpResponse.statusCode) else {
+                if let errorResponse = try? decoder.decode(ErrorResponse.self, from: data),
+                   let message = errorResponse.message {
+                    return .error(message)
+                }
+                return .error("Upload failed with status \(httpResponse.statusCode)")
+            }
+
+            let decoded = try decoder.decode(T.self, from: data)
+            return .success(decoded)
+
+        } catch {
+            return .error(error.localizedDescription)
+        }
     }
 
     private func request<T: Decodable, B: Encodable>(

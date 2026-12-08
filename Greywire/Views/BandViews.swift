@@ -136,6 +136,7 @@ struct BandDetailView: View {
     @State private var viewModel: BandDetailViewModel
     @State private var showInvite = false
     @State private var showEdit = false
+    @State private var showBandPage = false
     @State private var confirmAction: BandConfirmAction?
     @State private var showSetlistNameDialog = false
     @State private var openSetlist: Setlist?
@@ -169,7 +170,13 @@ struct BandDetailView: View {
 
     var body: some View {
         Group {
-            if let setlist = openSetlist {
+            if showBandPage {
+                BandPageSetupView(
+                    bandId: viewModel.bandId,
+                    onBack: { showBandPage = false },
+                    onSessionExpired: onSessionExpired
+                )
+            } else if let setlist = openSetlist {
                 SetlistView(
                     bandId: viewModel.bandId,
                     setlist: setlist,
@@ -344,6 +351,13 @@ struct BandDetailView: View {
                     action: { showInvite = true }
                 )
                 .accessibilityIdentifier("band-invite-button")
+
+                Spacer().frame(height: 12)
+                GreywireGhostButton(
+                    title: "Band Page",
+                    action: { showBandPage = true }
+                )
+                .accessibilityIdentifier("band-page-button")
             }
 
             Spacer().frame(height: 24)

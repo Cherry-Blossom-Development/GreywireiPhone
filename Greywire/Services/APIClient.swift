@@ -448,6 +448,123 @@ actor APIClient {
         await post("/api/profile/deletion-request", body: EmptyBody(), authenticated: true)
     }
 
+    // MARK: - Lyric Lab
+
+    func getSongs() async -> AuthResult<SongsResponse> {
+        await get("/api/lyrics/songs", authenticated: true)
+    }
+
+    func getSong(id: Int) async -> AuthResult<SongDetailResponse> {
+        await get("/api/lyrics/songs/\(id)", authenticated: true)
+    }
+
+    func createSong(
+        title: String,
+        description: String?,
+        genre: String?,
+        status: String?,
+        visibility: String?,
+        songDate: String?
+    ) async -> AuthResult<SongResponse> {
+        let request = CreateSongRequest(
+            title: title,
+            description: description,
+            genre: genre,
+            status: status,
+            visibility: visibility,
+            songDate: songDate
+        )
+        return await post("/api/lyrics/songs", body: request, authenticated: true)
+    }
+
+    func updateSong(
+        id: Int,
+        title: String?,
+        description: String?,
+        genre: String?,
+        status: String?,
+        visibility: String?,
+        songDate: String?
+    ) async -> AuthResult<SongResponse> {
+        let request = UpdateSongRequest(
+            title: title,
+            description: description,
+            genre: genre,
+            status: status,
+            visibility: visibility,
+            songDate: songDate
+        )
+        return await put("/api/lyrics/songs/\(id)", body: request, authenticated: true)
+    }
+
+    func deleteSong(id: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/lyrics/songs/\(id)", authenticated: true)
+    }
+
+    func getStandaloneLyrics() async -> AuthResult<LyricsResponse> {
+        await get("/api/lyrics/standalone", authenticated: true)
+    }
+
+    func createLyric(
+        songId: Int?,
+        title: String?,
+        content: String,
+        sectionType: String?,
+        sectionOrder: Int?,
+        mood: String?,
+        notes: String?,
+        status: String?
+    ) async -> AuthResult<LyricResponse> {
+        let request = CreateLyricRequest(
+            songId: songId,
+            title: title,
+            content: content,
+            sectionType: sectionType,
+            sectionOrder: sectionOrder,
+            mood: mood,
+            notes: notes,
+            status: status
+        )
+        return await post("/api/lyrics", body: request, authenticated: true)
+    }
+
+    func updateLyric(
+        id: Int,
+        songId: Int?,
+        title: String?,
+        content: String?,
+        sectionType: String?,
+        sectionOrder: Int?,
+        mood: String?,
+        notes: String?,
+        status: String?
+    ) async -> AuthResult<LyricResponse> {
+        let request = UpdateLyricRequest(
+            songId: songId,
+            title: title,
+            content: content,
+            sectionType: sectionType,
+            sectionOrder: sectionOrder,
+            mood: mood,
+            notes: notes,
+            status: status
+        )
+        return await put("/api/lyrics/\(id)", body: request, authenticated: true)
+    }
+
+    func deleteLyric(id: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/lyrics/\(id)", authenticated: true)
+    }
+
+    func addCollaborator(songId: Int, handle: String, role: String) async -> AuthResult<MessageResponse> {
+        let request = AddCollaboratorRequest(handle: handle, role: role)
+        return await post("/api/lyrics/songs/\(songId)/collaborators", body: request, authenticated: true)
+    }
+
+    func removeCollaborator(songId: Int, userId: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/lyrics/songs/\(songId)/collaborators/\(userId)", authenticated: true)
+    }
+
     /// Uploads a session recording. The server transcodes before answering, so this can take a while.
     func uploadSession(
         fileURL: URL,

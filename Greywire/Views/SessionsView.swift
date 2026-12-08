@@ -9,6 +9,7 @@ struct SessionsView: View {
     @State private var showUpload = false
     @State private var showCreateBand = false
     @State private var selectedBand: Band?
+    @State private var showLyricLab = false
     let onSessionExpired: () -> Void
     let onShowPaywall: (String) -> Void
 
@@ -110,6 +111,9 @@ struct SessionsView: View {
                     onSessionExpired: onSessionExpired
                 )
             }
+            .navigationDestination(isPresented: $showLyricLab) {
+                LyricLabView(onSessionExpired: onSessionExpired)
+            }
         }
         .task {
             await viewModel.load()
@@ -127,6 +131,10 @@ struct SessionsView: View {
     private var mySessionsContent: some View {
         // Upload button
         uploadButton
+        Spacer().frame(height: 12)
+
+        // Lyric Lab card
+        lyricLabCard
         Spacer().frame(height: 16)
 
         if viewModel.mySessions.isEmpty {
@@ -161,6 +169,43 @@ struct SessionsView: View {
             .background(Capsule().fill(Color.greywireCopper))
         }
         .accessibilityIdentifier("upload-button")
+    }
+
+    private var lyricLabCard: some View {
+        Button {
+            showLyricLab = true
+        } label: {
+            GreywireCard {
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(Color.greywireSurface2)
+                        .frame(width: 44, height: 44)
+                        .overlay {
+                            Image(systemName: "text.quote")
+                                .font(.system(size: 16))
+                                .foregroundStyle(Color.greywireCopper)
+                        }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Lyric Lab")
+                            .font(.greywireTitle)
+                            .foregroundStyle(Color.greywireText)
+
+                        Text("Write and organize your lyrics")
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireMuted)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(Color.greywireMuted)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("lyric-lab-card")
     }
 
     private var emptyMySessionsCard: some View {

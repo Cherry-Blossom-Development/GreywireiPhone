@@ -720,6 +720,296 @@ struct AlternateEmailNotifyRequest: Encodable, Sendable {
     let enabled: Bool
 }
 
+// MARK: - Lyric Lab Models
+
+enum SongStatus: String, Codable, CaseIterable, Sendable {
+    case idea
+    case writing
+    case complete
+    case recorded
+    case released
+
+    var displayName: String {
+        switch self {
+        case .idea: return "Idea"
+        case .writing: return "Writing"
+        case .complete: return "Complete"
+        case .recorded: return "Recorded"
+        case .released: return "Released"
+        }
+    }
+}
+
+enum SongVisibility: String, Codable, CaseIterable, Sendable {
+    case `private`
+    case collaborators
+    case `public`
+
+    var displayName: String {
+        switch self {
+        case .private: return "Private"
+        case .collaborators: return "Collaborators"
+        case .public: return "Public"
+        }
+    }
+}
+
+enum LyricSectionType: String, Codable, CaseIterable, Sendable {
+    case idea
+    case verse
+    case chorus
+    case bridge
+    case preChorus = "pre-chorus"
+    case hook
+    case intro
+    case outro
+    case other
+
+    var displayName: String {
+        switch self {
+        case .idea: return "Idea"
+        case .verse: return "Verse"
+        case .chorus: return "Chorus"
+        case .bridge: return "Bridge"
+        case .preChorus: return "Pre-Chorus"
+        case .hook: return "Hook"
+        case .intro: return "Intro"
+        case .outro: return "Outro"
+        case .other: return "Other"
+        }
+    }
+}
+
+enum LyricStatus: String, Codable, CaseIterable, Sendable {
+    case draft
+    case inProgress = "in-progress"
+    case complete
+    case archived
+
+    var displayName: String {
+        switch self {
+        case .draft: return "Draft"
+        case .inProgress: return "In Progress"
+        case .complete: return "Complete"
+        case .archived: return "Archived"
+        }
+    }
+}
+
+enum CollaboratorRole: String, Codable, CaseIterable, Sendable {
+    case viewer
+    case editor
+
+    var displayName: String {
+        rawValue.capitalized
+    }
+}
+
+struct Song: Codable, Identifiable, Hashable, Sendable {
+    let id: Int
+    let userId: Int?
+    let title: String
+    let description: String?
+    let genre: String?
+    let status: String?
+    let visibility: String?
+    let songDate: String?
+    let createdAt: String?
+    let updatedAt: String?
+    let lyricCount: Int?
+    let role: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, description, genre, status, visibility, role
+        case userId = "user_id"
+        case songDate = "song_date"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case lyricCount = "lyric_count"
+    }
+
+    var songStatus: SongStatus {
+        SongStatus(rawValue: status ?? "idea") ?? .idea
+    }
+
+    var songVisibility: SongVisibility {
+        SongVisibility(rawValue: visibility ?? "private") ?? .private
+    }
+
+    var collaboratorRole: CollaboratorRole? {
+        guard let role else { return nil }
+        return CollaboratorRole(rawValue: role)
+    }
+
+    var isCollaboration: Bool {
+        guard let role else { return false }
+        return role != "owner"
+    }
+}
+
+struct Lyric: Codable, Identifiable, Hashable, Sendable {
+    let id: Int
+    let userId: Int?
+    let songId: Int?
+    let title: String?
+    let content: String
+    let sectionType: String?
+    let sectionOrder: Int?
+    let mood: String?
+    let notes: String?
+    let status: String?
+    let createdAt: String?
+    let updatedAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, content, mood, notes, status
+        case userId = "user_id"
+        case songId = "song_id"
+        case sectionType = "section_type"
+        case sectionOrder = "section_order"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+
+    var lyricSectionType: LyricSectionType {
+        LyricSectionType(rawValue: sectionType ?? "idea") ?? .idea
+    }
+
+    var lyricStatus: LyricStatus {
+        LyricStatus(rawValue: status ?? "draft") ?? .draft
+    }
+
+    var contentPreview: String {
+        let lines = content.components(separatedBy: .newlines)
+        let preview = lines.prefix(2).joined(separator: " ")
+        return preview.count > 100 ? String(preview.prefix(100)) + "..." : preview
+    }
+}
+
+struct SongCollaborator: Codable, Identifiable, Sendable {
+    let id: Int
+    let songId: Int?
+    let userId: Int?
+    let role: String?
+    let invitedBy: Int?
+    let createdAt: String?
+    let handle: String?
+    let firstName: String?
+    let lastName: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, role, handle
+        case songId = "song_id"
+        case userId = "user_id"
+        case invitedBy = "invited_by"
+        case createdAt = "created_at"
+        case firstName = "first_name"
+        case lastName = "last_name"
+    }
+
+    var displayName: String {
+        let parts = [firstName, lastName].compactMap { $0 }.filter { !$0.isEmpty }
+        return parts.isEmpty ? (handle ?? "Unknown") : parts.joined(separator: " ")
+    }
+
+    var collaboratorRole: CollaboratorRole {
+        CollaboratorRole(rawValue: role ?? "viewer") ?? .viewer
+    }
+}
+
+// MARK: - Lyric Lab API Types
+
+struct SongsResponse: Decodable, Sendable {
+    let songs: [Song]
+}
+
+struct SongDetailResponse: Decodable, Sendable {
+    let song: Song
+    let lyrics: [Lyric]
+    let collaborators: [SongCollaborator]
+}
+
+struct SongResponse: Decodable, Sendable {
+    let song: Song
+}
+
+struct LyricsResponse: Decodable, Sendable {
+    let lyrics: [Lyric]
+}
+
+struct LyricResponse: Decodable, Sendable {
+    let lyric: Lyric
+}
+
+struct CreateSongRequest: Encodable, Sendable {
+    let title: String
+    let description: String?
+    let genre: String?
+    let status: String?
+    let visibility: String?
+    let songDate: String?
+
+    enum CodingKeys: String, CodingKey {
+        case title, description, genre, status, visibility
+        case songDate = "song_date"
+    }
+}
+
+struct UpdateSongRequest: Encodable, Sendable {
+    let title: String?
+    let description: String?
+    let genre: String?
+    let status: String?
+    let visibility: String?
+    let songDate: String?
+
+    enum CodingKeys: String, CodingKey {
+        case title, description, genre, status, visibility
+        case songDate = "song_date"
+    }
+}
+
+struct CreateLyricRequest: Encodable, Sendable {
+    let songId: Int?
+    let title: String?
+    let content: String
+    let sectionType: String?
+    let sectionOrder: Int?
+    let mood: String?
+    let notes: String?
+    let status: String?
+
+    enum CodingKeys: String, CodingKey {
+        case title, content, mood, notes, status
+        case songId = "song_id"
+        case sectionType = "section_type"
+        case sectionOrder = "section_order"
+    }
+}
+
+struct UpdateLyricRequest: Encodable, Sendable {
+    let songId: Int?
+    let title: String?
+    let content: String?
+    let sectionType: String?
+    let sectionOrder: Int?
+    let mood: String?
+    let notes: String?
+    let status: String?
+
+    enum CodingKeys: String, CodingKey {
+        case title, content, mood, notes, status
+        case songId = "song_id"
+        case sectionType = "section_type"
+        case sectionOrder = "section_order"
+    }
+}
+
+struct AddCollaboratorRequest: Encodable, Sendable {
+    let handle: String
+    let role: String
+}
+
 // MARK: - Auth Result
 
 enum AuthResult<T: Sendable>: Sendable {

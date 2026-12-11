@@ -17,7 +17,7 @@ struct EulaView: View {
                         .font(.greywireBody)
                         .foregroundStyle(Color.greywireMuted)
 
-                    Text("Effective Date: October 22, 2026")
+                    Text("Effective Date: December 11, 2026")
                         .font(.greywireCaption)
                         .foregroundStyle(Color.greywireMuted)
                 }
@@ -72,7 +72,7 @@ struct EulaView: View {
                 EulaSectionView(
                     number: "4",
                     title: "One Account for Greywire and Prosaurus",
-                    body: "Your account is shared with Prosaurus (prosaurus.com), another service run by Cherry Blossom Development LLC. You sign in to both with the same username and password, and your profile, friends and direct messages are the same on both sites. Chat rooms, recordings and bands belong to the site where they were created and are not shown on the other.\n\nThis Agreement covers your account on both sites. A suspension or termination applies to the whole account."
+                    body: "Your account is shared with Prosaurus (prosaurus.com), another service run by Cherry Blossom Development LLC. You sign in to both with the same username and password, and your profile, friends, direct messages, and Lyric Lab songs and lyrics are the same on both sites. Chat rooms, recordings and bands belong to the site where they were created and are not shown on the other.\n\nThis Agreement covers your account on both sites. A suspension or termination applies to the whole account."
                 )
 
                 // Section 5

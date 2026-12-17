@@ -23,6 +23,8 @@ targets:
       - Greywire
       - path: Greywire/Resources/Fonts
         buildPhase: resources
+      - path: Greywire/Resources/Assets.xcassets
+        buildPhase: resources
     dependencies:
       - package: SocketIO
         product: SocketIO
@@ -34,11 +36,12 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # UILaunchScreen is set directly in Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Greywire Studio
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_UILaunchScreen_BackgroundColor: "greywireBg"
         CODE_SIGN_IDENTITY: "Apple Development"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: LL4W47V925

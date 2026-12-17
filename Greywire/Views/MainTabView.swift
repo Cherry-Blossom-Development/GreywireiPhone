@@ -21,55 +21,66 @@ struct MainTabView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Tab content
-            Group {
-                switch selectedTab {
-                case .home:
-                    HomeTabContent(
-                        viewModel: homeViewModel,
-                        onClaimPedal: { showClaimPedal = true },
-                        onOpenLegal: { showLegal = true },
-                        onSessionExpired: onSessionExpired
-                    )
-                case .sessions:
-                    SessionsView(
-                        onSessionExpired: onSessionExpired,
-                        onShowPaywall: { message in showSubscriptionRequired(message: message) }
-                    )
-                case .chat:
-                    ChatView(viewModel: chatViewModel, onSessionExpired: onSessionExpired)
-                case .friends:
-                    FriendsView(
-                        onSessionExpired: onSessionExpired,
-                        onOpenChat: { room in
-                            chatViewModel.pendingDm = room
-                            selectedTab = .chat
-                        }
-                    )
-                case .profile:
-                    ProfileView(
-                        onLogout: {
-                            Task {
-                                await homeViewModel.logout()
-                                onLogout()
-                            }
-                        },
-                        onSessionExpired: onSessionExpired
-                    )
-                }
+        TabView(selection: $selectedTab) {
+            HomeTabContent(
+                viewModel: homeViewModel,
+                onClaimPedal: { showClaimPedal = true },
+                onOpenLegal: { showLegal = true },
+                onSessionExpired: onSessionExpired
+            )
+            .tabItem {
+                Image(systemName: "house.fill")
+                Text("Home")
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .tag(GreywireTab.home)
 
-            // Bottom tab bar
-            GreywireTabBar(
-                selected: $selectedTab,
-                chatUnreadCount: chatViewModel.totalUnreadCount
-            ) { tab in
-                selectedTab = tab
+            SessionsView(
+                onSessionExpired: onSessionExpired,
+                onShowPaywall: { message in showSubscriptionRequired(message: message) }
+            )
+            .tabItem {
+                Image(systemName: "music.note.list")
+                Text("Sessions")
             }
+            .tag(GreywireTab.sessions)
+
+            ChatView(viewModel: chatViewModel, onSessionExpired: onSessionExpired)
+                .tabItem {
+                    Image(systemName: "bubble.left.and.bubble.right.fill")
+                    Text("Chat")
+                }
+                .tag(GreywireTab.chat)
+                .badge(chatViewModel.totalUnreadCount > 0 ? chatViewModel.totalUnreadCount : 0)
+
+            FriendsView(
+                onSessionExpired: onSessionExpired,
+                onOpenChat: { room in
+                    chatViewModel.pendingDm = room
+                    selectedTab = .chat
+                }
+            )
+            .tabItem {
+                Image(systemName: "person.2.fill")
+                Text("Friends")
+            }
+            .tag(GreywireTab.friends)
+
+            ProfileView(
+                onLogout: {
+                    Task {
+                        await homeViewModel.logout()
+                        onLogout()
+                    }
+                },
+                onSessionExpired: onSessionExpired
+            )
+            .tabItem {
+                Image(systemName: "person.fill")
+                Text("Profile")
+            }
+            .tag(GreywireTab.profile)
         }
-        .background(Color.greywireBg)
+        .tint(Color.greywireCopper)
         .fullScreenCover(isPresented: $showClaimPedal) {
             ClaimPedalView(
                 onBack: { showClaimPedal = false },
@@ -116,101 +127,54 @@ private struct HomeTabContent: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // Header (no sign out - that's moved to Profile)
-                GreywireHeader()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    // Hero
+                    Spacer().frame(height: 24)
+                    Eyebrow(viewModel.username.map { "Signed in as \($0)" } ?? "Linework series")
+                    Text("Your pedalboard,\nconnected.")
+                        .font(.greywireDisplay)
+                        .foregroundStyle(Color.greywireText)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("home-title")
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        // Hero
-                        Spacer().frame(height: 40)
-                        Eyebrow(viewModel.username.map { "Signed in as \($0)" } ?? "Linework series")
-                        Text("Your pedalboard,\nconnected.")
-                            .font(.greywireDisplay)
-                            .foregroundStyle(Color.greywireText)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("home-title")
+                    Spacer().frame(height: 12)
 
-                        Spacer().frame(height: 12)
+                    Text("Set up sounds and setlists here, and Switchyard changes every Linework pedal on your board with one tap.")
+                        .font(.greywireBody)
+                        .foregroundStyle(Color.greywireMuted)
 
-                        Text("Set up sounds and setlists here, and Switchyard changes every Linework pedal on your board with one tap.")
-                            .font(.greywireBody)
-                            .foregroundStyle(Color.greywireMuted)
+                    Spacer().frame(height: 40)
 
-                        Spacer().frame(height: 40)
+                    // Membership
+                    SectionDivider()
+                    Eyebrow("Membership")
+                    SectionHeading("Your Greywire account")
+                    Spacer().frame(height: 16)
+                    MembershipCardContent(
+                        viewModel: viewModel,
+                        onClaimPedal: onClaimPedal
+                    )
+                    .accessibilityIdentifier("membership-card")
 
-                        // Membership
-                        SectionDivider()
-                        Eyebrow("Membership")
-                        SectionHeading("Your Greywire account")
+                    // My Pedals card (only for members)
+                    if isMember {
                         Spacer().frame(height: 16)
-                        MembershipCardContent(
-                            viewModel: viewModel,
-                            onClaimPedal: onClaimPedal
-                        )
-                        .accessibilityIdentifier("membership-card")
-
-                        // My Pedals card (only for members)
-                        if isMember {
-                            Spacer().frame(height: 16)
-                            NavigationLink {
-                                MyPedalsView(
-                                    onClaimPedal: onClaimPedal,
-                                    onSessionExpired: onSessionExpired
-                                )
-                            } label: {
-                                GreywireCard {
-                                    HStack {
-                                        Text("My Pedals")
-                                            .font(.greywireTitle)
-                                            .foregroundStyle(Color.greywireText)
-                                        Spacer()
-                                        Text("\(pedalCount)")
-                                            .font(.greywireBody)
-                                            .foregroundStyle(Color.greywireMuted)
-                                        Image(systemName: "chevron.right")
-                                            .font(.caption)
-                                            .foregroundStyle(Color.greywireMuted)
-                                    }
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("my-pedals-card")
-                        }
-
-                        Spacer().frame(height: 40)
-
-                        // Pedals
-                        SectionDivider()
-                        Eyebrow("The pedals")
-                        SectionHeading("The first two Linework pedals")
-                        Spacer().frame(height: 16)
-
-                        ForEach(LineworkPedals) { pedal in
-                            PedalInfoCard(pedal: pedal)
-                            Spacer().frame(height: 16)
-                        }
-
-                        Spacer().frame(height: 40)
-
-                        // Legal
-                        SectionDivider()
-                        Eyebrow("Legal")
-                        SectionHeading("Terms and policies")
-                        Spacer().frame(height: 16)
-
-                        Button(action: onOpenLegal) {
+                        NavigationLink {
+                            MyPedalsView(
+                                onClaimPedal: onClaimPedal,
+                                onSessionExpired: onSessionExpired
+                            )
+                        } label: {
                             GreywireCard {
                                 HStack {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("Legal Documents")
-                                            .font(.greywireTitle)
-                                            .foregroundStyle(Color.greywireText)
-                                        Text("EULA, Privacy Policy")
-                                            .font(.greywireCaption)
-                                            .foregroundStyle(Color.greywireMuted)
-                                    }
+                                    Text("My Pedals")
+                                        .font(.greywireTitle)
+                                        .foregroundStyle(Color.greywireText)
                                     Spacer()
+                                    Text("\(pedalCount)")
+                                        .font(.greywireBody)
+                                        .foregroundStyle(Color.greywireMuted)
                                     Image(systemName: "chevron.right")
                                         .font(.caption)
                                         .foregroundStyle(Color.greywireMuted)
@@ -218,25 +182,81 @@ private struct HomeTabContent: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityIdentifier("legal-card")
+                        .accessibilityIdentifier("my-pedals-card")
+                    }
 
-                        Spacer().frame(height: 24)
+                    Spacer().frame(height: 40)
+
+                    // Pedals
+                    SectionDivider()
+                    Eyebrow("The pedals")
+                    SectionHeading("The first two Linework pedals")
+                    Spacer().frame(height: 16)
+
+                    ForEach(LineworkPedals) { pedal in
+                        PedalInfoCard(pedal: pedal)
+                        Spacer().frame(height: 16)
+                    }
+
+                    Spacer().frame(height: 40)
+
+                    // Legal
+                    SectionDivider()
+                    Eyebrow("Legal")
+                    SectionHeading("Terms and policies")
+                    Spacer().frame(height: 16)
+
+                    Button(action: onOpenLegal) {
+                        GreywireCard {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("Legal Documents")
+                                        .font(.greywireTitle)
+                                        .foregroundStyle(Color.greywireText)
+                                    Text("EULA, Privacy Policy")
+                                        .font(.greywireCaption)
+                                        .foregroundStyle(Color.greywireMuted)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                                    .foregroundStyle(Color.greywireMuted)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("legal-card")
+
+                    Spacer().frame(height: 24)
+                }
+                .padding(.horizontal, 16)
+                .frame(maxWidth: 632, alignment: .center)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Color.greywireBg)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    HStack {
+                        GreywireBrand()
+                        Spacer()
                     }
                     .padding(.horizontal, 16)
-                    .frame(maxWidth: 632, alignment: .center)
-                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+
+                    Rectangle()
+                        .fill(Color.greywireLine)
+                        .frame(height: 1)
                 }
+                .background(Color.greywireBg)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.greywireBg)
             .navigationBarHidden(true)
-            .task {
-                await viewModel.load()
-            }
-            .onChange(of: viewModel.sessionExpired) { _, expired in
-                if expired {
-                    onSessionExpired()
-                }
+        }
+        .task {
+            await viewModel.load()
+        }
+        .onChange(of: viewModel.sessionExpired) { _, expired in
+            if expired {
+                onSessionExpired()
             }
         }
     }

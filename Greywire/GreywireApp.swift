@@ -32,14 +32,15 @@ struct ContentView: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
+            // Background that fills entire screen including safe areas
+            Color.greywireBg
+                .ignoresSafeArea()
+
             if isCheckingSession {
                 // Loading state while checking saved session
-                ZStack {
-                    Color.greywireBg.ignoresSafeArea()
-                    ProgressView()
-                        .tint(Color.greywireCopper)
-                }
+                ProgressView()
+                    .tint(Color.greywireCopper)
             } else if isLoggedIn && !eulaAccepted {
                 // Signed-in launches go through the EULA check before Home
                 EulaGateView(

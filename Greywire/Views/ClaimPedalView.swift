@@ -19,6 +19,8 @@ struct ClaimPedalView: View {
 
                     if viewModel.isGuest {
                         GuestBlockedView(onBack: onBack)
+                    } else if viewModel.transferRequested {
+                        TransferRequestedView(onDone: onDone)
                     } else if let claimed = viewModel.claimedPedal {
                         ClaimedView(
                             pedal: claimed,
@@ -35,6 +37,9 @@ struct ClaimPedalView: View {
                             },
                             onScanQR: {
                                 showScanner = true
+                            },
+                            onRequestTransfer: {
+                                Task { await viewModel.requestTransfer() }
                             }
                         )
                     }
@@ -83,6 +88,7 @@ private struct ClaimFormView: View {
     var serialFocused: FocusState<Bool>.Binding
     let onClaim: () -> Void
     let onScanQR: () -> Void
+    let onRequestTransfer: () -> Void
 
     private var isMember: Bool { viewModel.membership?.member == true }
     private var heldPedals: [GreywirePedal] { viewModel.membership?.pedals ?? [] }
@@ -151,28 +157,51 @@ private struct ClaimFormView: View {
 
             Spacer().frame(height: 24)
 
-            // Claim button
-            GreywireButton(
-                title: "Claim my pedal",
-                action: onClaim,
-                isLoading: viewModel.isClaiming,
-                isEnabled: !viewModel.isClaiming && !viewModel.serial.trimmingCharacters(in: .whitespaces).isEmpty
-            )
-            .accessibilityIdentifier("claim-button")
+            if viewModel.alreadyClaimed {
+                // Show transfer request option
+                Text("If you bought this pedal second-hand, you can request a transfer from the current owner.")
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireMuted)
 
-            Spacer().frame(height: 12)
+                Spacer().frame(height: 16)
 
-            // QR scan button
-            GreywireGhostButton(title: "Scan QR code") {
-                onScanQR()
+                GreywireButton(
+                    title: "Request a transfer",
+                    action: onRequestTransfer,
+                    isLoading: viewModel.isRequestingTransfer,
+                    isEnabled: !viewModel.isRequestingTransfer
+                )
+                .accessibilityIdentifier("request-transfer-button")
+
+                Spacer().frame(height: 12)
+
+                GreywireGhostButton(title: "Try a different serial") {
+                    viewModel.clearError()
+                }
+            } else {
+                // Claim button
+                GreywireButton(
+                    title: "Claim my pedal",
+                    action: onClaim,
+                    isLoading: viewModel.isClaiming,
+                    isEnabled: !viewModel.isClaiming && !viewModel.serial.trimmingCharacters(in: .whitespaces).isEmpty
+                )
+                .accessibilityIdentifier("claim-button")
+
+                Spacer().frame(height: 12)
+
+                // QR scan button
+                GreywireGhostButton(title: "Scan QR code") {
+                    onScanQR()
+                }
+                .accessibilityIdentifier("scan-qr-button")
+
+                Spacer().frame(height: 24)
+
+                Text("Bought a pedal second-hand and it's already claimed? Request a transfer and the owner can approve it from My Pedals.")
+                    .font(.greywireCaption)
+                    .foregroundStyle(Color.greywireMuted)
             }
-            .accessibilityIdentifier("scan-qr-button")
-
-            Spacer().frame(height: 24)
-
-            Text("Bought a pedal second-hand and it's already claimed? Contact support and we'll move it to your account.")
-                .font(.greywireCaption)
-                .foregroundStyle(Color.greywireMuted)
         }
     }
 }
@@ -253,6 +282,48 @@ private struct ClaimedView: View {
                 action: onDone
             )
             .accessibilityIdentifier("claim-done-button")
+        }
+    }
+}
+
+// MARK: - Transfer Requested View
+
+private struct TransferRequestedView: View {
+    let onDone: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Eyebrow("Transfer")
+            Text("Request sent")
+                .font(.greywireHeadline)
+                .foregroundStyle(Color.greywireText)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer().frame(height: 12)
+
+            Text("The current owner has been notified. If they approve, the pedal will appear on your My Pedals screen.")
+                .font(.greywireBody)
+                .foregroundStyle(Color.greywireMuted)
+
+            Spacer().frame(height: 20)
+
+            GreywireCard {
+                HStack(spacing: 8) {
+                    Image(systemName: "clock")
+                        .foregroundStyle(Color.greywireCopper)
+                    Text("Waiting for approval")
+                        .font(.greywireBody)
+                        .foregroundStyle(Color.greywireText)
+                }
+            }
+
+            Spacer().frame(height: 24)
+
+            GreywireButton(
+                title: "Done",
+                action: onDone
+            )
+            .accessibilityIdentifier("transfer-request-done-button")
         }
     }
 }

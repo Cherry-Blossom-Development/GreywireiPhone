@@ -12,6 +12,12 @@ final class ClaimPedalViewModel {
     var sessionExpired: Bool = false
     /// Guest accounts can never claim pedals.
     var isGuest: Bool = false
+    /// True when the claim fails because someone else owns this pedal.
+    var alreadyClaimed: Bool = false
+    /// True while requesting a transfer.
+    var isRequestingTransfer: Bool = false
+    /// Set after a transfer request succeeds.
+    var transferRequested: Bool = false
 
     func load() async {
         // Check if user is a guest
@@ -41,6 +47,7 @@ final class ClaimPedalViewModel {
 
     func clearError() {
         errorMessage = nil
+        alreadyClaimed = false
     }
 
     func claim() async {
@@ -64,6 +71,29 @@ final class ClaimPedalViewModel {
             membership = newMembership
             claimedPedal = pedal
             alreadyYours = heldBefore
+        case .error(let message, let unauthorized, _, let code):
+            errorMessage = message
+            alreadyClaimed = code == "ALREADY_CLAIMED"
+            if unauthorized {
+                sessionExpired = true
+            }
+        }
+    }
+
+    /// Request a transfer for a pedal someone else owns.
+    func requestTransfer() async {
+        guard !isRequestingTransfer, !serial.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+
+        isRequestingTransfer = true
+        errorMessage = nil
+
+        let result = await APIClient.shared.requestTransfer(serial: serial)
+
+        isRequestingTransfer = false
+
+        switch result {
+        case .success:
+            transferRequested = true
         case .error(let message, let unauthorized, _, _):
             errorMessage = message
             if unauthorized {

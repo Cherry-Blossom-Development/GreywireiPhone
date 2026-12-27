@@ -104,6 +104,25 @@ struct MainTabView: View {
                 onDismiss: { showPaywall = false }
             )
         }
+        .task {
+            // Record analytics visit once when tabs appear
+            await AnalyticsService.shared.recordVisit()
+        }
+        .onChange(of: selectedTab) { _, newTab in
+            // Track feature when tab is selected
+            Task {
+                switch newTab {
+                case .sessions:
+                    await AnalyticsService.shared.recordFeature(.sessions)
+                case .chat:
+                    await AnalyticsService.shared.recordFeature(.chat)
+                case .friends:
+                    await AnalyticsService.shared.recordFeature(.friends)
+                default:
+                    break
+                }
+            }
+        }
     }
 }
 

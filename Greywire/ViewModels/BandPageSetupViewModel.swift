@@ -82,6 +82,11 @@ final class BandPageSetupViewModel {
     }
 
     func updatePublished(_ value: Bool) {
+        // Can't publish without a URL
+        if value && bandUrl.trimmingCharacters(in: .whitespaces).isEmpty {
+            errorMessage = "Set a URL before publishing your page."
+            return
+        }
         isPublished = value
         Task { await saveSettings() }
     }
@@ -263,9 +268,9 @@ final class BandPageSetupViewModel {
         }
     }
 
-    /// Public URL for the band page
+    /// Public URL for the band page (always production Greywire community)
     var publicUrl: String? {
         guard isPublished, !bandUrl.isEmpty else { return nil }
-        return "\(Config.baseURL)/band/\(bandUrl)"
+        return "https://community.greywirestudio.com/band/\(bandUrl)"
     }
 }

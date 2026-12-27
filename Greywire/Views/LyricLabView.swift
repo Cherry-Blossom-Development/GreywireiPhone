@@ -81,6 +81,7 @@ struct LyricLabView: View {
         }
         .accessibilityIdentifier("lyric-lab-screen")
         .task {
+            await AnalyticsService.shared.recordFeature(.lyrics)
             await viewModel.load()
         }
         .refreshable {

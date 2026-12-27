@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LegalView: View {
     @State private var isLoading = true
-    @State private var eulaAccepted = false
+    @State private var eulaStatus: LegalDocumentStatus = .pending
     @State private var eulaAcceptedAt: String?
 
     var body: some View {
@@ -28,7 +28,7 @@ struct LegalView: View {
                             LegalDocumentCard(
                                 title: "End User License Agreement",
                                 description: "Governs your use of the Greywire community.",
-                                status: eulaAccepted ? .accepted : .pending,
+                                status: eulaStatus,
                                 statusDate: eulaAcceptedAt
                             )
                         }
@@ -66,11 +66,11 @@ struct LegalView: View {
         let result = await APIClient.shared.getEulaStatus()
         switch result {
         case .success(let status):
-            eulaAccepted = status.accepted
+            eulaStatus = status.accepted ? .accepted : .pending
             eulaAcceptedAt = status.acceptedAt
         case .error:
-            // If we can't fetch status, assume accepted to not block user
-            eulaAccepted = true
+            // If we can't fetch status, show unknown
+            eulaStatus = .unknown
         }
         isLoading = false
     }
@@ -82,6 +82,7 @@ enum LegalDocumentStatus {
     case accepted
     case acknowledged
     case pending
+    case unknown
 }
 
 // MARK: - Document Card
@@ -151,6 +152,15 @@ private struct LegalDocumentCard: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(Color.greywireCopper.opacity(0.15))
+                .clipShape(Capsule())
+
+        case .unknown:
+            Text("Unknown")
+                .font(.plexMono(11, weight: .medium))
+                .foregroundStyle(Color.greywireMuted)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.greywireLine)
                 .clipShape(Capsule())
         }
     }

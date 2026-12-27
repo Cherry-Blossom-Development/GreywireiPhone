@@ -4,7 +4,7 @@ Things to address later, gathered while building the app. When something here ge
 
 ## Accounts and auth
 
-- **EULA status on error.** If `/api/eula/status` fails, the Legal screen shows the EULA as "Accepted", so a user isn't shown a status they can't act on. That's misleading; consider an "Unknown" state in both apps.
+(No items.)
 
 ## Greywire features
 
@@ -18,7 +18,7 @@ Things to address later, gathered while building the app. When something here ge
 
 ## Backend
 
-- **Analytics platform value.** The backend accepts only `web`, `android` and `ios` in `X-Client-Platform` (`backend/utilities/platform.js`), so Greywire traffic is counted as `ios` together with Prosaurus. Add `greywire-ios` there, then send it from `APIClient`.
+(No items.)
 
 ## Release and infrastructure
 

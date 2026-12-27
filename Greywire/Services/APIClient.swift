@@ -305,6 +305,7 @@ actor APIClient {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("jwtToken=\(token)", forHTTPHeaderField: "Cookie")
         request.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        request.setValue("greywire", forHTTPHeaderField: "X-Site")
         request.httpBody = body
         request.timeoutInterval = 120  // 2 minutes for upload
 
@@ -457,6 +458,23 @@ actor APIClient {
     func flagContent(contentType: String, contentId: Int?, reason: String?) async -> AuthResult<FlagResponse> {
         let request = FlagRequest(contentType: contentType, contentId: contentId, reason: reason)
         return await post("/api/moderation/flag", body: request, authenticated: true)
+    }
+
+    // MARK: - Analytics
+
+    /// Record a visit. Can be authenticated or anonymous.
+    func recordVisit(visitorId: String) async -> AuthResult<MessageResponse> {
+        let request = AnalyticsVisitRequest(visitorId: visitorId)
+        // Try authenticated first, fall back to unauthenticated
+        let isLoggedIn = await KeychainManager.shared.isLoggedIn()
+        return await post("/api/analytics/visit", body: request, authenticated: isLoggedIn)
+    }
+
+    /// Record a feature touch. Can be authenticated or anonymous.
+    func recordFeature(visitorId: String, feature: String) async -> AuthResult<MessageResponse> {
+        let request = AnalyticsFeatureRequest(visitorId: visitorId, feature: feature)
+        let isLoggedIn = await KeychainManager.shared.isLoggedIn()
+        return await post("/api/analytics/feature", body: request, authenticated: isLoggedIn)
     }
 
     // MARK: - Settings
@@ -795,6 +813,7 @@ actor APIClient {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("jwtToken=\(token)", forHTTPHeaderField: "Cookie")
         request.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        request.setValue("greywire", forHTTPHeaderField: "X-Site")
         request.httpBody = body
         request.timeoutInterval = 120
 
@@ -852,6 +871,7 @@ actor APIClient {
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        request.setValue("greywire", forHTTPHeaderField: "X-Site")
 
         // Add auth headers if needed
         if authenticated {

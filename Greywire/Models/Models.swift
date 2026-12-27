@@ -116,6 +116,17 @@ struct BillingPlanResponse: Decodable, Sendable {
     }
 }
 
+// MARK: - Analytics Models
+
+struct AnalyticsVisitRequest: Encodable, Sendable {
+    let visitorId: String
+}
+
+struct AnalyticsFeatureRequest: Encodable, Sendable {
+    let visitorId: String
+    let feature: String
+}
+
 // MARK: - Friends Models
 
 /// A friend in the user's friends list.

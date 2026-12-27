@@ -45,6 +45,7 @@
 		72F97201DEA2C67925CEBC8F /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC3329429AC2F0F48B2027C /* ProfileView.swift */; };
 		7326B1042392954C9A34CD00 /* LyricLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D3BE68ACDC5AF0D1BFEAD6 /* LyricLabView.swift */; };
 		816050188C0FC73820F0E5F0 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 5D75678B523FE0765FCBC7EA /* LaunchScreen.storyboard */; };
+		82506757E1D4FB6C857BA6B2 /* AnalyticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81849E0F2C15DAC7AFF17722 /* AnalyticsService.swift */; };
 		883B1EF0D08C52B76172E44D /* SessionUploadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3111C98A2EB347E58965E46C /* SessionUploadView.swift */; };
 		8B6FC36368BA492E1CA9CEFB /* MyPedalsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86787E3F5D8FD03065FDFF1D /* MyPedalsViewModel.swift */; };
 		8F79708863293CFA7D6DD599 /* SocketManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD515BB5BF39A1AFD5E2F1FF /* SocketManager.swift */; };
@@ -119,6 +120,7 @@
 		74A5847E416AE806043D49A7 /* ProfileInstrumentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInstrumentView.swift; sourceTree = "<group>"; };
 		78B48F6DBC00783C5806A05A /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		7FCA3BD3C9FDC67DE052F22E /* ProfileInstrumentViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInstrumentViewModel.swift; sourceTree = "<group>"; };
+		81849E0F2C15DAC7AFF17722 /* AnalyticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsService.swift; sourceTree = "<group>"; };
 		82973A6B40D6E120FC16C577 /* TabViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabViews.swift; sourceTree = "<group>"; };
 		84807226478CD410128CF3CF /* GreywireApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GreywireApp.swift; sourceTree = "<group>"; };
 		84817E4083910AB1D0928E4B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -320,6 +322,7 @@
 		DF35E6C491268918C290A8E2 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				81849E0F2C15DAC7AFF17722 /* AnalyticsService.swift */,
 				1336851263B4E10003492EAA /* APIClient.swift */,
 				4E339E986576650C9E11F072 /* AuthService.swift */,
 				A7E7D6552AFA4F85CADD7DE7 /* KeychainManager.swift */,
@@ -422,6 +425,7 @@
 			files = (
 				DC05E8FECA4644485A12A133 /* APIClient.swift in Sources */,
 				5CCED74F4CB060AE02A0805E /* AddLyricSheet.swift in Sources */,
+				82506757E1D4FB6C857BA6B2 /* AnalyticsService.swift in Sources */,
 				F07C12FF1966BD257A37C351 /* AuthService.swift in Sources */,
 				EE1A34B259382032CC20CF75 /* BandPageSetupView.swift in Sources */,
 				D27286BE5A7600032828809C /* BandPageSetupViewModel.swift in Sources */,

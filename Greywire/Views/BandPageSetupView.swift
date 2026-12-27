@@ -140,6 +140,7 @@ struct BandPageSetupView: View {
         .background(Color.greywireBg)
         .accessibilityIdentifier("band-page-setup-screen")
         .task {
+            await AnalyticsService.shared.recordFeature(.bandPages)
             await viewModel.load()
         }
         .onChange(of: viewModel.sessionExpired) { _, expired in
@@ -313,7 +314,9 @@ private struct BackgroundPhotoCard: View {
                     .foregroundStyle(Color.greywireText)
 
                 if let photoUrl = viewModel.backgroundPhotoUrl {
-                    AsyncImage(url: URL(string: "\(Config.baseURL)\(photoUrl)")) { image in
+                    // The URL may be a full S3 URL or a relative path
+                    let fullUrl = photoUrl.hasPrefix("http") ? photoUrl : "\(Config.baseURL)\(photoUrl)"
+                    AsyncImage(url: URL(string: fullUrl)) { image in
                         image
                             .resizable()
                             .aspectRatio(contentMode: .fill)
@@ -375,7 +378,9 @@ private struct MemberInstrumentsCard: View {
                 HStack(spacing: 12) {
                     // Avatar
                     if let photoUrl = member.photoUrl {
-                        AsyncImage(url: URL(string: "\(Config.baseURL)\(photoUrl)")) { image in
+                        // The URL may be a full S3 URL or a relative path
+                        let fullUrl = photoUrl.hasPrefix("http") ? photoUrl : "\(Config.baseURL)\(photoUrl)"
+                        AsyncImage(url: URL(string: fullUrl)) { image in
                             image
                                 .resizable()
                                 .aspectRatio(contentMode: .fill)

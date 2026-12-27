@@ -35,6 +35,8 @@ struct MeResponse: Decodable, Sendable {
 
 struct ErrorResponse: Decodable, Sendable {
     let message: String?
+    /// Machine-readable error code, e.g. ALREADY_CLAIMED on a claim 409.
+    let code: String?
 }
 
 // MARK: - Password Hashing
@@ -69,12 +71,67 @@ struct MembershipResponse: Decodable, Sendable {
     let member: Bool
     let grantedAt: String?
     let pedals: [GreywirePedal]
+    /// Pedal transfers waiting for this user's answer.
+    let transfersWaiting: Int
 
-    init(member: Bool = false, grantedAt: String? = nil, pedals: [GreywirePedal] = []) {
+    init(member: Bool = false, grantedAt: String? = nil, pedals: [GreywirePedal] = [], transfersWaiting: Int = 0) {
         self.member = member
         self.grantedAt = grantedAt
         self.pedals = pedals
+        self.transfersWaiting = transfersWaiting
     }
+}
+
+// MARK: - Pedal Transfer Models
+
+/// A pedal in a transfer.
+struct TransferPedal: Decodable, Sendable {
+    let id: Int
+    let model: String
+    let serial: String
+}
+
+/// A pending pedal transfer. An "offer" is from the owner to a named recipient;
+/// a "request" is from a buyer asking the owner to approve.
+struct PedalTransfer: Decodable, Identifiable, Sendable {
+    let id: Int
+    /// "offer" or "request"
+    let type: String
+    /// Handle of the person starting the transfer.
+    let fromHandle: String
+    /// Handle of the recipient (for offers) or owner (for requests).
+    let toHandle: String?
+    let createdAt: String
+    let pedal: TransferPedal
+
+    /// True if this is a request the user (as owner) must approve.
+    var isApproval: Bool {
+        type == "request"
+    }
+}
+
+struct TransfersResponse: Decodable, Sendable {
+    let waitingForYou: [PedalTransfer]
+    let waitingForOthers: [PedalTransfer]
+
+    init(waitingForYou: [PedalTransfer] = [], waitingForOthers: [PedalTransfer] = []) {
+        self.waitingForYou = waitingForYou
+        self.waitingForOthers = waitingForOthers
+    }
+}
+
+struct TransferOfferRequest: Encodable, Sendable {
+    let handle: String
+}
+
+struct TransferRequestBody: Encodable, Sendable {
+    let serial: String
+}
+
+struct TransferResult: Decodable, Sendable {
+    let message: String?
+    let membership: MembershipResponse?
+    let transfers: TransfersResponse?
 }
 
 struct ClaimPedalRequest: Encodable, Sendable {
@@ -1174,5 +1231,5 @@ struct SetBandPageSongsRequest: Encodable, Sendable {
 
 enum AuthResult<T: Sendable>: Sendable {
     case success(T)
-    case error(String, unauthorized: Bool = false, requiresSubscription: Bool = false)
+    case error(String, unauthorized: Bool = false, requiresSubscription: Bool = false, code: String? = nil)
 }

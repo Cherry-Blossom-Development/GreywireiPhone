@@ -26,7 +26,7 @@ final class LyricLabViewModel {
         switch songsResult {
         case .success(let response):
             songs = response.songs
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 isLoading = false
@@ -40,7 +40,7 @@ final class LyricLabViewModel {
         switch ideasResult {
         case .success(let response):
             ideas = response.lyrics
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else if errorMessage == nil {
@@ -57,7 +57,7 @@ final class LyricLabViewModel {
         case .success:
             songs.removeAll { $0.id == song.id }
             return true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -73,7 +73,7 @@ final class LyricLabViewModel {
         case .success:
             ideas.removeAll { $0.id == idea.id }
             return true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -154,7 +154,7 @@ final class SongDetailViewModel {
             song = response.song
             lyrics = response.lyrics
             collaborators = response.collaborators
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -169,7 +169,7 @@ final class SongDetailViewModel {
         case .success:
             lyrics.removeAll { $0.id == lyric.id }
             return true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -278,7 +278,7 @@ final class SongFormViewModel {
         case .success(let response):
             savedSong = response.song
             saved = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -333,7 +333,7 @@ final class QuickIdeaViewModel {
         case .success(let response):
             savedLyric = response.lyric
             saved = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -402,7 +402,7 @@ final class EditIdeaViewModel {
         case .success(let response):
             savedLyric = response.lyric
             saved = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -494,7 +494,7 @@ final class LyricFormViewModel {
         case .success(let response):
             savedLyric = response.lyric
             saved = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -583,7 +583,7 @@ final class PromoteToSongViewModel {
             case .success:
                 savedSong = song
                 saved = true
-            case .error(let message, let unauthorized, _):
+            case .error(let message, let unauthorized, _, _):
                 if unauthorized {
                     sessionExpired = true
                 } else {
@@ -591,7 +591,7 @@ final class PromoteToSongViewModel {
                 }
             }
 
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             isSaving = false
             if unauthorized {
                 sessionExpired = true

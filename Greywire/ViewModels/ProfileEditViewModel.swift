@@ -29,7 +29,7 @@ final class ProfileEditViewModel {
             firstName = response.user.firstName ?? ""
             lastName = response.user.lastName ?? ""
             bio = response.user.bio ?? ""
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -56,7 +56,7 @@ final class ProfileEditViewModel {
         switch result {
         case .success:
             saved = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

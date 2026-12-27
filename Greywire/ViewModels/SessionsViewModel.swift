@@ -42,7 +42,7 @@ final class SessionsViewModel {
         switch mr {
         case .success(let response):
             mySessions = response.sessions
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -54,7 +54,7 @@ final class SessionsViewModel {
         switch br {
         case .success(let response):
             bandSessions = response.sessions
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -66,7 +66,7 @@ final class SessionsViewModel {
         switch bsr {
         case .success(let response):
             bands = response.bands
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -88,7 +88,7 @@ final class SessionsViewModel {
         case .success:
             // Reload to update the list
             await load()
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -141,7 +141,7 @@ final class SessionDetailViewModel {
             currentRating = response.myRating
             avgRating = response.avgRating
             ratingCount = response.ratingCount
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -163,7 +163,7 @@ final class SessionDetailViewModel {
         switch result {
         case .success:
             deleted = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

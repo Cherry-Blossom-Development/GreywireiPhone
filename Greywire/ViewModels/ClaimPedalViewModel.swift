@@ -19,7 +19,7 @@ final class ClaimPedalViewModel {
         switch meResult {
         case .success(let me):
             isGuest = me.isGuest ?? false
-        case .error(_, let unauthorized, _):
+        case .error(_, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -31,7 +31,7 @@ final class ClaimPedalViewModel {
         switch result {
         case .success(let response):
             membership = response
-        case .error(_, let unauthorized, _):
+        case .error(_, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             }
@@ -64,7 +64,7 @@ final class ClaimPedalViewModel {
             membership = newMembership
             claimedPedal = pedal
             alreadyYours = heldBefore
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             errorMessage = message
             if unauthorized {
                 sessionExpired = true

@@ -39,7 +39,7 @@ final class SettingsViewModel {
         switch notifResult {
         case .success(let settings):
             notifications = settings
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 isLoading = false
@@ -60,7 +60,7 @@ final class SettingsViewModel {
         case .success(let email):
             altEmail = email
             altEmailEditing = email.address?.isEmpty ?? true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -80,7 +80,7 @@ final class SettingsViewModel {
 
         Task {
             let result = await APIClient.shared.updateNotificationSettings(settings)
-            if case .error(let message, let unauthorized, _) = result {
+            if case .error(let message, let unauthorized, _, _) = result {
                 // Roll back if nothing newer has changed
                 if notifications == settings {
                     notifications = before
@@ -124,7 +124,7 @@ final class SettingsViewModel {
             await loadAlternateEmail()
             altEmailBusy = false
             altEmailMessage = response.message
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             altEmailBusy = false
             if unauthorized {
                 sessionExpired = true
@@ -147,7 +147,7 @@ final class SettingsViewModel {
         case .success(let response):
             altEmailBusy = false
             altEmailMessage = response.message
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             altEmailBusy = false
             if unauthorized {
                 sessionExpired = true
@@ -170,7 +170,7 @@ final class SettingsViewModel {
         case .success:
             await loadAlternateEmail()
             altEmailBusy = false
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             altEmailBusy = false
             if unauthorized {
                 sessionExpired = true
@@ -188,7 +188,7 @@ final class SettingsViewModel {
 
         Task {
             let result = await APIClient.shared.setAlternateEmailNotify(enabled)
-            if case .error(let message, let unauthorized, _) = result {
+            if case .error(let message, let unauthorized, _, _) = result {
                 // Roll back
                 altEmail = AlternateEmail(address: email.address, verified: email.verified, sendNotices: before)
                 if unauthorized {
@@ -214,7 +214,7 @@ final class SettingsViewModel {
         case .success:
             isRequestingDeletion = false
             deletionRequested = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             isRequestingDeletion = false
             if unauthorized {
                 sessionExpired = true

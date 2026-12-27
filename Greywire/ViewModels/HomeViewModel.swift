@@ -29,7 +29,7 @@ final class HomeViewModel {
         case .success(let me):
             username = me.username
             isGuest = me.isGuest ?? false
-        case .error(_, let unauthorized, _):
+        case .error(_, let unauthorized, _, _):
             if unauthorized {
                 isLoading = false
                 sessionExpired = true
@@ -46,7 +46,7 @@ final class HomeViewModel {
         switch membershipResult {
         case .success(let data):
             membership = data
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

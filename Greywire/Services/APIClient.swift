@@ -62,6 +62,35 @@ actor APIClient {
         return await post("/api/greywire/claim", body: body, authenticated: true)
     }
 
+    // MARK: - Pedal Transfers
+
+    /// Get pending pedal transfers.
+    func getTransfers() async -> AuthResult<TransfersResponse> {
+        await get("/api/greywire/transfers", authenticated: true)
+    }
+
+    /// Offer a pedal to another user.
+    func offerTransfer(pedalId: Int, handle: String) async -> AuthResult<TransferResult> {
+        let body = TransferOfferRequest(handle: handle)
+        return await post("/api/greywire/pedals/\(pedalId)/transfer", body: body, authenticated: true)
+    }
+
+    /// Request a transfer for a pedal you tried to claim (after a 409 ALREADY_CLAIMED).
+    func requestTransfer(serial: String) async -> AuthResult<TransferResult> {
+        let body = TransferRequestBody(serial: serial)
+        return await post("/api/greywire/transfers/request", body: body, authenticated: true)
+    }
+
+    /// Accept or decline a transfer offer, or approve/decline a transfer request.
+    func answerTransfer(transferId: Int, action: String) async -> AuthResult<TransferResult> {
+        await post("/api/greywire/transfers/\(transferId)/\(action)", body: EmptyBody(), authenticated: true)
+    }
+
+    /// Cancel a transfer you started.
+    func cancelTransfer(transferId: Int) async -> AuthResult<TransferResult> {
+        await post("/api/greywire/transfers/\(transferId)/cancel", body: EmptyBody(), authenticated: true)
+    }
+
     func logout() async {
         let _: AuthResult<EmptyResponse> = await post("/api/auth/logout", body: EmptyBody(), authenticated: true)
     }
@@ -183,8 +212,8 @@ actor APIClient {
         switch result {
         case .success(let response):
             return .success(response.room)
-        case .error(let message, let unauthorized, let requiresSubscription):
-            return .error(message, unauthorized: unauthorized, requiresSubscription: requiresSubscription)
+        case .error(let message, let unauthorized, let requiresSubscription, let code):
+            return .error(message, unauthorized: unauthorized, requiresSubscription: requiresSubscription, code: code)
         }
     }
 
@@ -919,10 +948,10 @@ actor APIClient {
             }
 
             guard (200...299).contains(httpResponse.statusCode) else {
-                // Try to parse error message
+                // Try to parse error message and code
                 if let errorResponse = try? decoder.decode(ErrorResponse.self, from: data),
                    let message = errorResponse.message {
-                    return .error(message)
+                    return .error(message, code: errorResponse.code)
                 }
                 return .error("Request failed with status \(httpResponse.statusCode)")
             }

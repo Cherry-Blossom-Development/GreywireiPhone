@@ -42,7 +42,7 @@ final class ChatViewModel {
         switch rr {
         case .success(let response):
             rooms = response.rooms
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -54,7 +54,7 @@ final class ChatViewModel {
         switch dr {
         case .success(let response):
             dms = response.dms
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -151,7 +151,7 @@ final class ChatRoomViewModel {
             hasMore = response.hasMore ?? false
             // Mark as read
             let _ = await APIClient.shared.markChatRoomRead(roomId: room.id)
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -177,7 +177,7 @@ final class ChatRoomViewModel {
             let olderMessages = response.messages.reversed()
             messages.insert(contentsOf: olderMessages, at: 0)
             hasMore = response.hasMore ?? false
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -202,7 +202,7 @@ final class ChatRoomViewModel {
         case .success(let newMessage):
             addMessages([newMessage])
             messageText = ""
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

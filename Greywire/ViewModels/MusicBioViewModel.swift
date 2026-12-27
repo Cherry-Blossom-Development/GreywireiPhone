@@ -32,7 +32,7 @@ final class MusicBioViewModel {
             // Strip HTML for display in a plain text editor.
             // The backend accepts plain text and will handle it appropriately.
             bio = stripHtml(response.user.musician?.bio)
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -67,7 +67,7 @@ final class MusicBioViewModel {
         switch result {
         case .success:
             saved = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

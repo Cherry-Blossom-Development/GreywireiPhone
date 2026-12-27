@@ -49,7 +49,7 @@ final class UserProfileViewModel {
                 isBlocked = false
             }
 
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -71,7 +71,7 @@ final class UserProfileViewModel {
         switch result {
         case .success:
             isBlocked = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -93,7 +93,7 @@ final class UserProfileViewModel {
         switch result {
         case .success:
             isBlocked = false
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -119,7 +119,7 @@ final class UserProfileViewModel {
         switch result {
         case .success:
             flagSent = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

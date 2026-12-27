@@ -28,7 +28,7 @@ final class ProfileViewModel {
         switch result {
         case .success(let response):
             profile = response.user
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -70,7 +70,7 @@ final class ProfileViewModel {
                     musician: newMusician
                 )
             }
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -123,7 +123,7 @@ final class ProfileViewModel {
                     musician: currentProfile.musician
                 )
             }
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -160,7 +160,7 @@ final class ProfileViewModel {
                     musician: currentProfile.musician
                 )
             }
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

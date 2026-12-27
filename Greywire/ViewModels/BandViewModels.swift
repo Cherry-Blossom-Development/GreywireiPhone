@@ -63,7 +63,7 @@ final class BandFormViewModel {
         switch result {
         case .success(let response):
             saved = response.band
-        case .error(let message, let unauthorized, let requiresSubscription):
+        case .error(let message, let unauthorized, let requiresSubscription, _):
             if unauthorized {
                 sessionExpired = true
             } else if requiresSubscription {
@@ -131,7 +131,7 @@ final class BandDetailViewModel {
         switch br {
         case .success(let response):
             band = response.band
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -143,7 +143,7 @@ final class BandDetailViewModel {
         case .success(let response):
             setlists = response.setlists
             setlistsLoaded = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -177,7 +177,7 @@ final class BandDetailViewModel {
                     myRole: band.myRole
                 )
             }
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -207,7 +207,7 @@ final class BandDetailViewModel {
         switch result {
         case .success:
             isGone = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -229,7 +229,7 @@ final class BandDetailViewModel {
         switch result {
         case .success:
             isGone = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -248,7 +248,7 @@ final class BandDetailViewModel {
             setlists = response.setlists
             setlistsLoaded = true
             setlistsError = nil
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -276,7 +276,7 @@ final class BandDetailViewModel {
                 return created
             }
             return nil
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -297,7 +297,7 @@ final class BandDetailViewModel {
         case .success(let response):
             friends = response.friends
             friendsLoaded = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -338,7 +338,7 @@ final class BandDetailViewModel {
             inviteText = ""
             inviteMessage = response.message ?? "Invite sent"
             await load()
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -362,7 +362,7 @@ final class BandDetailViewModel {
         case .success(let response):
             inviteMessage = response.message ?? "Invite sent"
             await load()
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -455,7 +455,7 @@ final class SetlistViewModel {
         switch result {
         case .success(let response):
             savedSongs = response.songs ?? titles
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -487,7 +487,7 @@ final class SetlistViewModel {
         switch result {
         case .success(let response):
             name = response.setlist?.name ?? trimmed
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -509,7 +509,7 @@ final class SetlistViewModel {
         switch result {
         case .success:
             isDeleted = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

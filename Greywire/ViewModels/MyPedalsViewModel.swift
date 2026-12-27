@@ -23,7 +23,7 @@ final class MyPedalsViewModel {
         switch result {
         case .success(let data):
             membership = data
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

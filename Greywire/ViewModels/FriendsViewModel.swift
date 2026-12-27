@@ -50,7 +50,7 @@ final class FriendsViewModel {
         switch fr {
         case .success(let response):
             friends = response.friends
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -62,7 +62,7 @@ final class FriendsViewModel {
         switch rr {
         case .success(let response):
             requests = response.requests
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -74,7 +74,7 @@ final class FriendsViewModel {
         switch sr {
         case .success(let response):
             sentRequests = response.sent
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -86,7 +86,7 @@ final class FriendsViewModel {
         switch br {
         case .success(let response):
             blocked = response.blocked
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -115,7 +115,7 @@ final class FriendsViewModel {
                 isOnline: nil
             )
             friends.insert(newFriend, at: 0)
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -130,7 +130,7 @@ final class FriendsViewModel {
         switch result {
         case .success:
             requests.removeAll { $0.id == request.id }
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -145,7 +145,7 @@ final class FriendsViewModel {
         switch result {
         case .success:
             sentRequests.removeAll { $0.id == request.id }
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -160,7 +160,7 @@ final class FriendsViewModel {
         switch result {
         case .success:
             friends.removeAll { $0.id == friend.id }
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -211,7 +211,7 @@ final class FriendsViewModel {
         case .success(let response):
             found = response.users
             foundQuery = query
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -244,7 +244,7 @@ final class FriendsViewModel {
                 requestedAt: ISO8601DateFormatter().string(from: Date())
             )
             sentRequests.insert(sent, at: 0)
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -272,7 +272,7 @@ final class FriendsViewModel {
             } else {
                 errorMessage = "Couldn't open the conversation"
             }
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -293,7 +293,7 @@ final class FriendsViewModel {
         switch result {
         case .success:
             blocked.removeAll { $0.id == person.id }
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

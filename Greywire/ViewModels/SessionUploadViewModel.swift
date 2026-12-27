@@ -66,7 +66,7 @@ final class SessionUploadViewModel {
             if bandId == nil, bands.count == 1 {
                 bandId = bands.first?.id
             }
-        case .error(_, let unauthorized, _):
+        case .error(_, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
                 return
@@ -76,7 +76,7 @@ final class SessionUploadViewModel {
         switch ir {
         case .success(let response):
             instruments = response.instruments
-        case .error(_, _, _):
+        case .error(_, _, _, _):
             break // Not critical
         }
 
@@ -209,7 +209,7 @@ final class SessionUploadViewModel {
         case .success(let response):
             uploadedSession = response.session
             discard()
-        case .error(let message, let unauthorized, let requiresSubscription):
+        case .error(let message, let unauthorized, let requiresSubscription, _):
             if unauthorized {
                 sessionExpired = true
             } else if requiresSubscription {

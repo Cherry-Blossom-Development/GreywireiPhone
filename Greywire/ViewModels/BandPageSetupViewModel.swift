@@ -57,7 +57,7 @@ final class BandPageSetupViewModel {
             members = data.members
             instruments = data.instruments
             songs = data.sessions
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -114,7 +114,7 @@ final class BandPageSetupViewModel {
                 try? await Task.sleep(for: .seconds(3))
                 saveMessage = nil
             }
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -136,7 +136,7 @@ final class BandPageSetupViewModel {
         switch result {
         case .success(let response):
             backgroundPhotoUrl = response.backgroundPhotoUrl
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -156,7 +156,7 @@ final class BandPageSetupViewModel {
         switch result {
         case .success:
             backgroundPhotoUrl = nil
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -189,7 +189,7 @@ final class BandPageSetupViewModel {
 
             savingMemberIds.remove(member.id)
 
-            if case .error(let message, let unauthorized, _) = result {
+            if case .error(let message, let unauthorized, _, _) = result {
                 if unauthorized {
                     sessionExpired = true
                 } else {
@@ -238,7 +238,7 @@ final class BandPageSetupViewModel {
         Task {
             let result = await APIClient.shared.setBandPageSongs(bandId: bandId, sessionIds: orderedIds)
 
-            if case .error(let message, let unauthorized, _) = result {
+            if case .error(let message, let unauthorized, _, _) = result {
                 if unauthorized {
                     sessionExpired = true
                 } else {

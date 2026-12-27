@@ -46,7 +46,7 @@ final class ProfileInstrumentViewModel {
 
         guard case .success(let profileResponse) = profileResult else {
             isLoading = false
-            if case .error(let message, let unauthorized, _) = profileResult {
+            if case .error(let message, let unauthorized, _, _) = profileResult {
                 if unauthorized {
                     sessionExpired = true
                 } else {
@@ -87,7 +87,7 @@ final class ProfileInstrumentViewModel {
             // First instrument added is the main one
             isPrimary = currentInstruments.isEmpty
             isLoaded = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -151,7 +151,7 @@ final class ProfileInstrumentViewModel {
         switch result {
         case .success:
             done = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -173,7 +173,7 @@ final class ProfileInstrumentViewModel {
         switch result {
         case .success:
             done = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

@@ -62,7 +62,7 @@ final class ProfileBandViewModel {
                 isLoaded = true
             }
 
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -155,7 +155,7 @@ final class ProfileBandViewModel {
         switch result {
         case .success:
             done = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {
@@ -177,7 +177,7 @@ final class ProfileBandViewModel {
         switch result {
         case .success:
             done = true
-        case .error(let message, let unauthorized, _):
+        case .error(let message, let unauthorized, _, _):
             if unauthorized {
                 sessionExpired = true
             } else {

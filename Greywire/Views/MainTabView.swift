@@ -144,6 +144,10 @@ private struct HomeTabContent: View {
         viewModel.membership?.pedals.count ?? 0
     }
 
+    private var transfersWaiting: Int {
+        viewModel.membership?.transfersWaiting ?? 0
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -190,6 +194,18 @@ private struct HomeTabContent: View {
                                     Text("My Pedals")
                                         .font(.greywireTitle)
                                         .foregroundStyle(Color.greywireText)
+
+                                    // Transfers badge
+                                    if transfersWaiting > 0 {
+                                        Text("\(transfersWaiting)")
+                                            .font(.plexMono(11, weight: .medium))
+                                            .foregroundStyle(Color.greywireOnCopper)
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 2)
+                                            .background(Color.greywireCopper)
+                                            .clipShape(Capsule())
+                                    }
+
                                     Spacer()
                                     Text("\(pedalCount)")
                                         .font(.greywireBody)

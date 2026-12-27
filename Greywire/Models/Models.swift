@@ -138,6 +138,41 @@ struct ClaimPedalRequest: Encodable, Sendable {
     let serial: String
 }
 
+// MARK: - Catalog Models
+
+/// A pedal in the Linework catalog (GET /api/greywire/catalog).
+/// The app bundles illustrations and picks one by slug.
+struct CatalogPedal: Decodable, Identifiable, Sendable {
+    let id: Int
+    let slug: String
+    let name: String
+    let type: String
+    let blurb: String
+    let status: String
+    /// "main" (shown as a full card) or "upcoming" (shown in "Next in the series" row)
+    let tier: String
+
+    var isMain: Bool { tier == "main" }
+
+    init(id: Int, slug: String, name: String, type: String, blurb: String = "", status: String = "", tier: String = "upcoming") {
+        self.id = id
+        self.slug = slug
+        self.name = name
+        self.type = type
+        self.blurb = blurb
+        self.status = status
+        self.tier = tier
+    }
+}
+
+struct CatalogResponse: Decodable, Sendable {
+    let pedals: [CatalogPedal]
+
+    init(pedals: [CatalogPedal] = []) {
+        self.pedals = pedals
+    }
+}
+
 struct ClaimPedalResponse: Decodable, Sendable {
     let message: String?
     let membership: MembershipResponse?

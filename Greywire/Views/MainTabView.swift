@@ -225,11 +225,29 @@ private struct HomeTabContent: View {
                     // Pedals
                     SectionDivider()
                     Eyebrow("The pedals")
-                    SectionHeading("The first two Linework pedals")
+                    SectionHeading(viewModel.mainPedals.count <= 2 ? "The first Linework pedals" : "The Linework series")
                     Spacer().frame(height: 16)
 
-                    ForEach(LineworkPedals) { pedal in
+                    ForEach(viewModel.mainPedals) { pedal in
                         PedalInfoCard(pedal: pedal)
+                        Spacer().frame(height: 16)
+                    }
+
+                    // Upcoming pedals row
+                    if !viewModel.upcomingPedals.isEmpty {
+                        Spacer().frame(height: 8)
+                        Text("Next in the series")
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireMuted)
+                        Spacer().frame(height: 8)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(viewModel.upcomingPedals) { pedal in
+                                    UpcomingPedalCard(pedal: pedal)
+                                }
+                            }
+                        }
                         Spacer().frame(height: 16)
                     }
 
@@ -374,21 +392,17 @@ private struct MembershipCardContent: View {
     }
 }
 
-// MARK: - Pedal Card
+// MARK: - Pedal Cards
 
 private struct PedalInfoCard: View {
-    let pedal: PedalInfo
+    let pedal: CatalogPedal
 
     var body: some View {
         GreywireCard {
             HStack(alignment: .top, spacing: 16) {
-                // Pedal illustration
-                if let imageName = pedal.imageName {
-                    Image(imageName)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 80, height: 120)
-                }
+                // Pedal illustration (by slug)
+                PedalImage(slug: pedal.slug)
+                    .frame(width: 80, height: 120)
 
                 // Text content
                 VStack(alignment: .leading, spacing: 0) {
@@ -399,14 +413,60 @@ private struct PedalInfoCard: View {
                     Text(pedal.type)
                         .font(.greywireMonoSmall)
                         .foregroundStyle(Color.greywireMuted)
-                    Spacer().frame(height: 10)
-                    Text(pedal.blurb)
-                        .font(.greywireBody)
-                        .foregroundStyle(Color.greywireMuted)
-                    Spacer().frame(height: 14)
-                    StatusPill(text: pedal.status)
+                    if !pedal.blurb.isEmpty {
+                        Spacer().frame(height: 10)
+                        Text(pedal.blurb)
+                            .font(.greywireBody)
+                            .foregroundStyle(Color.greywireMuted)
+                    }
+                    if !pedal.status.isEmpty {
+                        Spacer().frame(height: 14)
+                        StatusPill(text: pedal.status)
+                    }
                 }
             }
+        }
+    }
+}
+
+private struct UpcomingPedalCard: View {
+    let pedal: CatalogPedal
+
+    var body: some View {
+        VStack(spacing: 8) {
+            PedalImage(slug: pedal.slug)
+                .frame(width: 60, height: 90)
+
+            Text(pedal.name)
+                .font(.greywireCaption)
+                .foregroundStyle(Color.greywireText)
+                .lineLimit(1)
+        }
+        .frame(width: 80)
+    }
+}
+
+/// Shows the pedal illustration by slug, or a placeholder for unknown slugs.
+private struct PedalImage: View {
+    let slug: String
+
+    /// Known pedal slugs that have bundled illustrations.
+    private static let knownSlugs = Set(["flashover", "switchyard", "tap-changer", "three-phase", "rolling-blackout", "double-circuit"])
+
+    var body: some View {
+        if Self.knownSlugs.contains(slug) {
+            Image(slug)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+        } else {
+            // Placeholder for pedals added after this app version
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color.greywireSurface2)
+                .overlay(
+                    Image(systemName: "questionmark")
+                        .font(.title2)
+                        .foregroundStyle(Color.greywireMuted)
+                )
         }
     }
 }
@@ -432,30 +492,3 @@ private struct LegalNavigationView: View {
     }
 }
 
-// MARK: - Static Pedal Data
-
-private struct PedalInfo: Identifiable {
-    let id = UUID()
-    let name: String
-    let type: String
-    let blurb: String
-    let status: String
-    let imageName: String?
-}
-
-private let LineworkPedals = [
-    PedalInfo(
-        name: "Flashover",
-        type: "Analog distortion / overdrive",
-        blurb: "A classic op-amp distortion with a tone control, soft or hard clipping, and knobs Switchyard can set for you.",
-        status: "Prototyping",
-        imageName: "flashover"
-    ),
-    PedalInfo(
-        name: "Switchyard",
-        type: "Control pedal",
-        blurb: "Two footswitches, a song and part readout, and a direct connection to your phone. The brain of the board.",
-        status: "Design",
-        imageName: "switchyard"
-    )
-]

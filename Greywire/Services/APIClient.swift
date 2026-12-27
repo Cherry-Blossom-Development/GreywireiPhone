@@ -57,6 +57,10 @@ actor APIClient {
         await get("/api/greywire/membership", authenticated: true)
     }
 
+    func getCatalog() async -> AuthResult<CatalogResponse> {
+        await get("/api/greywire/catalog", authenticated: true)
+    }
+
     func claimPedal(serial: String) async -> AuthResult<ClaimPedalResponse> {
         let body = ClaimPedalRequest(serial: serial)
         return await post("/api/greywire/claim", body: body, authenticated: true)

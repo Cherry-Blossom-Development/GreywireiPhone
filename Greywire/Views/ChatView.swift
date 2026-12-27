@@ -355,8 +355,14 @@ struct ChatRoomView: View {
                         }
 
                         ForEach(viewModel.messages) { message in
-                            MessageBubble(message: message)
-                                .id(message.id)
+                            MessageBubble(
+                                message: message,
+                                isOwn: viewModel.isOwnMessage(message),
+                                onEdit: { viewModel.startEditing(message) },
+                                onDelete: { viewModel.startDeleting(message) },
+                                onReport: { viewModel.startReporting(message) }
+                            )
+                            .id(message.id)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -417,6 +423,149 @@ struct ChatRoomView: View {
                 onSessionExpired()
             }
         }
+        // Edit message dialog
+        .sheet(item: Binding(
+            get: { viewModel.editingMessage },
+            set: { _ in viewModel.cancelEditing() }
+        )) { message in
+            EditMessageSheet(
+                message: message,
+                text: $viewModel.editText,
+                isEditing: viewModel.isEditing,
+                onCancel: { viewModel.cancelEditing() },
+                onSave: { Task { await viewModel.confirmEdit() } }
+            )
+        }
+        // Delete confirmation
+        .confirmationDialog(
+            "Delete message?",
+            isPresented: Binding(
+                get: { viewModel.deletingMessage != nil },
+                set: { if !$0 { viewModel.cancelDeleting() } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                Task { await viewModel.confirmDelete() }
+            }
+            Button("Cancel", role: .cancel) {
+                viewModel.cancelDeleting()
+            }
+        } message: {
+            Text("This message will be permanently deleted.")
+        }
+        // Report dialog
+        .sheet(item: Binding(
+            get: { viewModel.reportingMessage },
+            set: { _ in viewModel.cancelReporting() }
+        )) { message in
+            ReportMessageSheet(
+                message: message,
+                reason: $viewModel.reportReason,
+                isReporting: viewModel.isReporting,
+                onCancel: { viewModel.cancelReporting() },
+                onReport: { Task { await viewModel.confirmReport() } }
+            )
+        }
+    }
+}
+
+// MARK: - Edit Message Sheet
+
+private struct EditMessageSheet: View {
+    let message: ChatMessage
+    @Binding var text: String
+    let isEditing: Bool
+    let onCancel: () -> Void
+    let onSave: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                TextField("Message", text: $text, axis: .vertical)
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireText)
+                    .padding()
+                    .background(Color.greywireSurface)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .lineLimit(3...10)
+                    .padding()
+
+                Spacer()
+            }
+            .background(Color.greywireBg)
+            .navigationTitle("Edit Message")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                        .foregroundStyle(Color.greywireText)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if isEditing {
+                        ProgressView()
+                            .tint(Color.greywireCopper)
+                    } else {
+                        Button("Save", action: onSave)
+                            .foregroundStyle(Color.greywireCopper)
+                            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}
+
+// MARK: - Report Message Sheet
+
+private struct ReportMessageSheet: View {
+    let message: ChatMessage
+    @Binding var reason: String
+    let isReporting: Bool
+    let onCancel: () -> Void
+    let onReport: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Report this message to moderators.")
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireMuted)
+                    .padding(.horizontal)
+
+                TextField("Reason (optional)", text: $reason, axis: .vertical)
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireText)
+                    .padding()
+                    .background(Color.greywireSurface)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .lineLimit(2...5)
+                    .padding(.horizontal)
+
+                Spacer()
+            }
+            .padding(.top)
+            .background(Color.greywireBg)
+            .navigationTitle("Report Message")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                        .foregroundStyle(Color.greywireText)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if isReporting {
+                        ProgressView()
+                            .tint(Color.greywireCopper)
+                    } else {
+                        Button("Report", action: onReport)
+                            .foregroundStyle(Color.greywireCopper)
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }
 
@@ -424,6 +573,10 @@ struct ChatRoomView: View {
 
 private struct MessageBubble: View {
     let message: ChatMessage
+    let isOwn: Bool
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+    let onReport: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -475,6 +628,27 @@ private struct MessageBubble: View {
             }
 
             Spacer(minLength: 40)
+        }
+        .contextMenu {
+            if isOwn {
+                Button {
+                    onEdit()
+                } label: {
+                    Label("Edit", systemImage: "pencil")
+                }
+
+                Button(role: .destructive) {
+                    onDelete()
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            } else {
+                Button {
+                    onReport()
+                } label: {
+                    Label("Report", systemImage: "exclamationmark.triangle")
+                }
+            }
         }
     }
 

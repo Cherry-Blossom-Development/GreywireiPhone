@@ -194,6 +194,15 @@ actor APIClient {
         return await post("/api/chat/rooms/\(roomId)/messages", body: body, authenticated: true)
     }
 
+    func editChatMessage(roomId: Int, messageId: Int, message: String) async -> AuthResult<ChatMessage> {
+        let body = SendMessageRequest(message: message)
+        return await put("/api/chat/rooms/\(roomId)/messages/\(messageId)", body: body, authenticated: true)
+    }
+
+    func deleteChatMessage(roomId: Int, messageId: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/chat/rooms/\(roomId)/messages/\(messageId)", authenticated: true)
+    }
+
     func markChatRoomRead(roomId: Int) async -> AuthResult<ChatActionResponse> {
         await post("/api/chat/rooms/\(roomId)/mark-read", body: EmptyBody(), authenticated: true)
     }

@@ -121,6 +121,23 @@ final class ChatRoomViewModel {
     /// Handles currently typing in this room
     var typingUsers: [String] = []
 
+    /// Current user's handle (for determining message ownership)
+    var currentUserHandle: String?
+
+    /// Message being edited
+    var editingMessage: ChatMessage?
+    var editText: String = ""
+    var isEditing = false
+
+    /// Message being deleted
+    var deletingMessage: ChatMessage?
+    var isDeleting = false
+
+    /// Message being reported
+    var reportingMessage: ChatMessage?
+    var reportReason: String = ""
+    var isReporting = false
+
     private var socketCancellable: AnyCancellable?
     private var stateCancellable: AnyCancellable?
     private var typingExpiry: [String: Task<Void, Never>] = [:]
@@ -133,6 +150,16 @@ final class ChatRoomViewModel {
 
     init(room: ChatRoom) {
         self.room = room
+        // Load current user handle
+        Task {
+            currentUserHandle = await AuthService.shared.getStoredUsername()
+        }
+    }
+
+    /// Check if the current user owns a message
+    func isOwnMessage(_ message: ChatMessage) -> Bool {
+        guard let handle = currentUserHandle, let messageHandle = message.handle else { return false }
+        return handle.lowercased() == messageHandle.lowercased()
     }
 
     func loadMessages() async {
@@ -347,6 +374,117 @@ final class ChatRoomViewModel {
 
     func clearError() {
         errorMessage = nil
+    }
+
+    // MARK: - Message Actions
+
+    func startEditing(_ message: ChatMessage) {
+        editingMessage = message
+        editText = message.message ?? ""
+    }
+
+    func cancelEditing() {
+        editingMessage = nil
+        editText = ""
+    }
+
+    func confirmEdit() async {
+        guard let message = editingMessage else { return }
+        let newText = editText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !newText.isEmpty, newText != message.message else {
+            cancelEditing()
+            return
+        }
+
+        isEditing = true
+
+        let result = await APIClient.shared.editChatMessage(
+            roomId: room.id,
+            messageId: message.id,
+            message: newText
+        )
+
+        isEditing = false
+
+        switch result {
+        case .success(let edited):
+            messages = messages.map { $0.id == edited.id ? edited : $0 }
+            cancelEditing()
+        case .error(let msg, let unauthorized, _, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = msg
+            }
+        }
+    }
+
+    func startDeleting(_ message: ChatMessage) {
+        deletingMessage = message
+    }
+
+    func cancelDeleting() {
+        deletingMessage = nil
+    }
+
+    func confirmDelete() async {
+        guard let message = deletingMessage else { return }
+
+        isDeleting = true
+
+        let result = await APIClient.shared.deleteChatMessage(
+            roomId: room.id,
+            messageId: message.id
+        )
+
+        isDeleting = false
+
+        switch result {
+        case .success:
+            messages.removeAll { $0.id == message.id }
+            cancelDeleting()
+        case .error(let msg, let unauthorized, _, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = msg
+            }
+        }
+    }
+
+    func startReporting(_ message: ChatMessage) {
+        reportingMessage = message
+        reportReason = ""
+    }
+
+    func cancelReporting() {
+        reportingMessage = nil
+        reportReason = ""
+    }
+
+    func confirmReport() async {
+        guard let message = reportingMessage else { return }
+
+        isReporting = true
+
+        let result = await APIClient.shared.flagContent(
+            contentType: "chat_message",
+            contentId: message.id,
+            reason: reportReason.isEmpty ? nil : reportReason
+        )
+
+        isReporting = false
+
+        switch result {
+        case .success:
+            cancelReporting()
+        case .error(let msg, let unauthorized, _, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = msg
+            }
+        }
     }
 }
 

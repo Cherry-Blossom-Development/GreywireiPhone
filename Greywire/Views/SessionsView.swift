@@ -70,6 +70,9 @@ struct SessionsView: View {
                     onDeleted: {
                         selectedSession = nil
                         Task { await viewModel.load() }
+                    },
+                    onUpdated: {
+                        Task { await viewModel.load() }
                     }
                 )
             }
@@ -630,24 +633,32 @@ struct SessionDetailView: View {
     let canDelete: Bool
     let onSessionExpired: () -> Void
     let onDeleted: () -> Void
+    let onUpdated: () -> Void
 
     @State private var viewModel: SessionDetailViewModel
     @State private var player: AVPlayer?
     @State private var isPlaying = false
     @State private var showDeleteConfirm = false
+    @State private var showEditSheet = false
     @Environment(\.dismiss) private var dismiss
 
     init(
         session: Session,
         canDelete: Bool = false,
         onSessionExpired: @escaping () -> Void,
-        onDeleted: @escaping () -> Void = {}
+        onDeleted: @escaping () -> Void = {},
+        onUpdated: @escaping () -> Void = {}
     ) {
         self.session = session
         self.canDelete = canDelete
         self.onSessionExpired = onSessionExpired
         self.onDeleted = onDeleted
+        self.onUpdated = onUpdated
         self._viewModel = State(initialValue: SessionDetailViewModel(session: session))
+    }
+
+    private var shareURL: URL? {
+        URL(string: "https://community.greywirestudio.com/sessions/\(session.id)")
     }
 
     var body: some View {
@@ -779,6 +790,15 @@ struct SessionDetailView: View {
 
                 Spacer().frame(height: 24)
 
+                // Comments section
+                SectionDivider()
+                Eyebrow("Comments")
+                Spacer().frame(height: 12)
+
+                SessionCommentsSection(viewModel: viewModel)
+
+                Spacer().frame(height: 24)
+
                 // Metadata section
                 SectionDivider()
                 Eyebrow("Details")
@@ -797,6 +817,23 @@ struct SessionDetailView: View {
 
                         if let uploaderHandle = session.uploaderHandle {
                             metadataRow(label: "By", value: "@\(uploaderHandle)")
+                        }
+
+                        // Edit button for own sessions
+                        if canDelete {
+                            Spacer().frame(height: 4)
+                            Button {
+                                showEditSheet = true
+                            } label: {
+                                HStack {
+                                    Image(systemName: "pencil")
+                                        .font(.caption)
+                                    Text("Edit details")
+                                        .font(.greywireCaption)
+                                }
+                                .foregroundStyle(Color.greywireCopper)
+                            }
+                            .accessibilityIdentifier("edit-details-button")
                         }
                     }
                 }
@@ -850,6 +887,20 @@ struct SessionDetailView: View {
         .toolbarBackground(Color.greywireBg, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                if let url = shareURL {
+                    ShareLink(item: url) {
+                        Image(systemName: "square.and.arrow.up")
+                            .foregroundStyle(Color.greywireCopper)
+                    }
+                    .accessibilityIdentifier("share-button")
+                }
+            }
+        }
+        .task {
+            await viewModel.loadComments()
+        }
         .onDisappear {
             player?.pause()
         }
@@ -862,6 +913,14 @@ struct SessionDetailView: View {
             if deleted {
                 onDeleted()
             }
+        }
+        .onChange(of: viewModel.isEditing) { _, editing in
+            if !editing {
+                onUpdated()
+            }
+        }
+        .sheet(isPresented: $showEditSheet) {
+            SessionEditSheet(viewModel: viewModel, session: session)
         }
         .confirmationDialog(
             "Delete this session?",
@@ -953,5 +1012,371 @@ struct SessionDetailView: View {
             outputFormatter.timeZone = TimeZone(identifier: "UTC")
         }
         return outputFormatter.string(from: date)
+    }
+}
+
+// MARK: - Session Comments Section
+
+private struct SessionCommentsSection: View {
+    @Bindable var viewModel: SessionDetailViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Comment input
+            VStack(alignment: .leading, spacing: 8) {
+                if let replyingTo = viewModel.replyingTo {
+                    HStack {
+                        Text("Replying to @\(replyingTo.handle ?? "unknown")")
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireMuted)
+                        Spacer()
+                        Button {
+                            viewModel.cancelReply()
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.caption)
+                                .foregroundStyle(Color.greywireMuted)
+                        }
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    TextField("Add a comment...", text: $viewModel.commentText, axis: .vertical)
+                        .textFieldStyle(GreywireTextFieldStyle())
+                        .lineLimit(1...4)
+                        .accessibilityIdentifier("comment-input")
+
+                    Button {
+                        Task { await viewModel.postComment() }
+                    } label: {
+                        if viewModel.isPostingComment {
+                            ProgressView()
+                                .tint(Color.greywireCopper)
+                        } else {
+                            Image(systemName: "arrow.up.circle.fill")
+                                .font(.title2)
+                                .foregroundStyle(
+                                    viewModel.commentText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                        ? Color.greywireMuted
+                                        : Color.greywireCopper
+                                )
+                        }
+                    }
+                    .disabled(viewModel.commentText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isPostingComment)
+                    .accessibilityIdentifier("post-comment-button")
+                }
+            }
+
+            // Comments list
+            if viewModel.isLoadingComments {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                        .tint(Color.greywireCopper)
+                    Spacer()
+                }
+                .padding(.vertical, 16)
+            } else if viewModel.comments.isEmpty {
+                Text("No comments yet. Be the first!")
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireMuted)
+                    .padding(.vertical, 8)
+            } else {
+                ForEach(viewModel.comments) { comment in
+                    SessionCommentRow(
+                        comment: comment,
+                        isOwn: viewModel.isOwnComment(comment),
+                        isDeleting: viewModel.deletingCommentId == comment.id,
+                        onReply: {
+                            viewModel.replyingTo = comment
+                        },
+                        onDelete: {
+                            Task { await viewModel.deleteComment(id: comment.id) }
+                        }
+                    )
+
+                    // Replies (one level deep)
+                    if let replies = comment.replies, !replies.isEmpty {
+                        ForEach(replies) { reply in
+                            SessionCommentRow(
+                                comment: reply,
+                                isOwn: viewModel.isOwnComment(reply),
+                                isDeleting: viewModel.deletingCommentId == reply.id,
+                                isReply: true,
+                                onReply: nil,
+                                onDelete: {
+                                    Task { await viewModel.deleteComment(id: reply.id) }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Session Comment Row
+
+private struct SessionCommentRow: View {
+    let comment: SessionComment
+    let isOwn: Bool
+    let isDeleting: Bool
+    var isReply: Bool = false
+    let onReply: (() -> Void)?
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            // Indent replies
+            if isReply {
+                Spacer().frame(width: 24)
+            }
+
+            // Avatar
+            if let photoUrl = comment.photoUrl {
+                let fullUrl = photoUrl.hasPrefix("http") ? photoUrl : "\(Config.baseURL)\(photoUrl)"
+                AsyncImage(url: URL(string: fullUrl)) { image in
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Circle().fill(Color.greywireCopper)
+                }
+                .frame(width: isReply ? 28 : 32, height: isReply ? 28 : 32)
+                .clipShape(Circle())
+            } else {
+                Circle()
+                    .fill(Color.greywireCopper)
+                    .frame(width: isReply ? 28 : 32, height: isReply ? 28 : 32)
+                    .overlay {
+                        Text(String(comment.authorName.prefix(1)).uppercased())
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireOnCopper)
+                    }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                // Header
+                HStack(spacing: 6) {
+                    Text(comment.authorName)
+                        .font(.greywireCaption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(Color.greywireText)
+
+                    if let handle = comment.handle {
+                        Text("@\(handle)")
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireMuted)
+                    }
+
+                    if let createdAt = comment.createdAt {
+                        Text("·")
+                            .foregroundStyle(Color.greywireMuted)
+                        Text(formatRelativeDate(createdAt))
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireMuted)
+                    }
+                }
+
+                // Content
+                Text(comment.content ?? "")
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireText)
+
+                // Actions
+                HStack(spacing: 16) {
+                    if let onReply {
+                        Button {
+                            onReply()
+                        } label: {
+                            Text("Reply")
+                                .font(.greywireCaption)
+                                .foregroundStyle(Color.greywireMuted)
+                        }
+                    }
+
+                    if isOwn {
+                        Button {
+                            onDelete()
+                        } label: {
+                            if isDeleting {
+                                ProgressView()
+                                    .tint(Color.red)
+                                    .scaleEffect(0.7)
+                            } else {
+                                Text("Delete")
+                                    .font(.greywireCaption)
+                                    .foregroundStyle(Color.red.opacity(0.8))
+                            }
+                        }
+                        .disabled(isDeleting)
+                    }
+                }
+                .padding(.top, 2)
+            }
+
+            Spacer()
+        }
+        .padding(.vertical, 8)
+    }
+
+    private func formatRelativeDate(_ dateStr: String) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+
+        var date = formatter.date(from: dateStr)
+        if date == nil {
+            formatter.formatOptions = [.withInternetDateTime]
+            date = formatter.date(from: dateStr)
+        }
+
+        guard let date else { return "" }
+
+        let now = Date()
+        let interval = now.timeIntervalSince(date)
+
+        if interval < 60 {
+            return "now"
+        } else if interval < 3600 {
+            let mins = Int(interval / 60)
+            return "\(mins)m"
+        } else if interval < 86400 {
+            let hours = Int(interval / 3600)
+            return "\(hours)h"
+        } else if interval < 604800 {
+            let days = Int(interval / 86400)
+            return "\(days)d"
+        } else {
+            let outputFormatter = DateFormatter()
+            outputFormatter.dateFormat = "MMM d"
+            return outputFormatter.string(from: date)
+        }
+    }
+}
+
+// MARK: - Session Edit Sheet
+
+private struct SessionEditSheet: View {
+    @Bindable var viewModel: SessionDetailViewModel
+    let session: Session
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Spacer().frame(height: 8)
+
+                    // Name
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Name")
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireMuted)
+                        TextField("Session name", text: $viewModel.editName)
+                            .textFieldStyle(GreywireTextFieldStyle())
+                            .accessibilityIdentifier("edit-name-input")
+                    }
+
+                    // Recording date
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Recording Date")
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireMuted)
+                        DatePicker(
+                            "",
+                            selection: $viewModel.editRecordedAt,
+                            in: ...Date(),
+                            displayedComponents: .date
+                        )
+                        .datePickerStyle(.compact)
+                        .labelsHidden()
+                        .tint(Color.greywireCopper)
+                        .accessibilityIdentifier("edit-date-picker")
+                    }
+
+                    // Band (only for band sessions)
+                    if session.sessionType == "band" {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Band")
+                                .font(.greywireCaption)
+                                .foregroundStyle(Color.greywireMuted)
+                            Picker("Band", selection: $viewModel.editBandId) {
+                                Text("None").tag(nil as Int?)
+                                ForEach(viewModel.bands) { band in
+                                    Text(band.name).tag(band.id as Int?)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .tint(Color.greywireCopper)
+                            .accessibilityIdentifier("edit-band-picker")
+                        }
+                    }
+
+                    // Instrument (only for solo sessions)
+                    if session.sessionType == "individual" {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Instrument")
+                                .font(.greywireCaption)
+                                .foregroundStyle(Color.greywireMuted)
+                            Picker("Instrument", selection: $viewModel.editInstrumentId) {
+                                Text("None").tag(nil as Int?)
+                                ForEach(viewModel.instruments) { instrument in
+                                    Text(instrument.name).tag(instrument.id as Int?)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .tint(Color.greywireCopper)
+                            .accessibilityIdentifier("edit-instrument-picker")
+                        }
+                    }
+
+                    // Error
+                    if let error = viewModel.errorMessage {
+                        Text(error)
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.red)
+                    }
+
+                    Spacer().frame(height: 8)
+                }
+                .padding(.horizontal, 16)
+            }
+            .background(Color.greywireBg)
+            .navigationTitle("Edit Details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color.greywireBg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                    .foregroundStyle(Color.greywireMuted)
+                }
+
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        Task {
+                            await viewModel.saveDetails()
+                            dismiss()
+                        }
+                    } label: {
+                        if viewModel.isSaving {
+                            ProgressView()
+                                .tint(Color.greywireCopper)
+                        } else {
+                            Text("Save")
+                                .foregroundStyle(Color.greywireCopper)
+                        }
+                    }
+                    .disabled(viewModel.isSaving)
+                }
+            }
+            .task {
+                await viewModel.loadEditData()
+            }
+        }
     }
 }

@@ -259,6 +259,24 @@ actor APIClient {
         await delete("/api/sessions/\(id)", authenticated: true)
     }
 
+    func updateSession(id: Int, name: String?, recordedAt: String?, bandId: Int?, instrumentId: Int?) async -> AuthResult<Session> {
+        let request = UpdateSessionRequest(name: name, recordedAt: recordedAt, bandId: bandId, instrumentId: instrumentId)
+        return await patch("/api/sessions/\(id)", body: request, authenticated: true)
+    }
+
+    func getSessionComments(id: Int) async -> AuthResult<SessionCommentsResponse> {
+        await get("/api/sessions/\(id)/comments", authenticated: true)
+    }
+
+    func postSessionComment(sessionId: Int, content: String, parentId: Int?) async -> AuthResult<SessionComment> {
+        let request = PostCommentRequest(content: content, parentId: parentId)
+        return await post("/api/sessions/\(sessionId)/comments", body: request, authenticated: true)
+    }
+
+    func deleteSessionComment(commentId: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/sessions/comments/\(commentId)", authenticated: true)
+    }
+
     func getBands() async -> AuthResult<BandsListResponse> {
         await get("/api/bands", authenticated: true)
     }

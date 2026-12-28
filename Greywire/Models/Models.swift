@@ -467,6 +467,54 @@ struct MessageResponse: Decodable, Sendable {
     let message: String?
 }
 
+// MARK: - Session Comments
+
+/// A comment on a session, with optional nested replies.
+struct SessionComment: Decodable, Identifiable, Sendable {
+    let id: Int
+    let sessionId: Int?
+    let userId: Int?
+    let parentId: Int?
+    let content: String?
+    let createdAt: String?
+    let handle: String?
+    let displayName: String?
+    let photoUrl: String?
+    let replies: [SessionComment]?
+
+    var authorName: String {
+        displayName ?? handle ?? "Unknown"
+    }
+}
+
+struct SessionCommentsResponse: Decodable, Sendable {
+    let comments: [SessionComment]
+}
+
+struct PostCommentRequest: Encodable, Sendable {
+    let content: String
+    let parentId: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case content
+        case parentId = "parent_id"
+    }
+}
+
+struct UpdateSessionRequest: Encodable, Sendable {
+    let name: String?
+    let recordedAt: String?
+    let bandId: Int?
+    let instrumentId: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case recordedAt = "recorded_at"
+        case bandId = "band_id"
+        case instrumentId = "instrument_id"
+    }
+}
+
 // MARK: - Bands and Instruments for Upload
 
 /// A band the user is in (for session upload picker).

@@ -192,6 +192,70 @@ final class SongDetailViewModel {
     func updateSong(_ song: Song) {
         self.song = song
     }
+
+    // MARK: - Collaborators
+
+    var isAddingCollaborator = false
+    var addCollaboratorHandle = ""
+    var addCollaboratorRole: CollaboratorRole = .viewer
+    var removingCollaboratorId: Int?
+
+    var isOwner: Bool {
+        // The owner is the person who created the song (not a collaborator)
+        guard let song else { return false }
+        return !song.isCollaboration
+    }
+
+    func addCollaborator() async {
+        let handle = addCollaboratorHandle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !handle.isEmpty, !isAddingCollaborator else { return }
+
+        isAddingCollaborator = true
+        errorMessage = nil
+
+        let result = await APIClient.shared.addCollaborator(
+            songId: songId,
+            handle: handle,
+            role: addCollaboratorRole.rawValue
+        )
+
+        isAddingCollaborator = false
+
+        switch result {
+        case .success:
+            addCollaboratorHandle = ""
+            addCollaboratorRole = .viewer
+            await load() // Reload to get updated collaborator list
+        case .error(let message, let unauthorized, _, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = message
+            }
+        }
+    }
+
+    func removeCollaborator(userId: Int) async {
+        guard removingCollaboratorId == nil else { return }
+
+        removingCollaboratorId = userId
+        errorMessage = nil
+
+        let result = await APIClient.shared.removeCollaborator(songId: songId, userId: userId)
+
+        removingCollaboratorId = nil
+
+        switch result {
+        case .success:
+            collaborators.removeAll { $0.userId == userId }
+        case .error(let message, let unauthorized, _, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = message
+            }
+        }
+    }
 }
 
 // MARK: - Create/Edit Song ViewModel

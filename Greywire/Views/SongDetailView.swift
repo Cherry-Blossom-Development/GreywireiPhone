@@ -198,7 +198,7 @@ struct SongDetailView: View {
                 }
 
                 // Collaborators
-                if !viewModel.collaborators.isEmpty {
+                if !viewModel.collaborators.isEmpty || viewModel.isOwner {
                     Divider()
                         .background(Color.greywireSurface2)
 
@@ -220,6 +220,65 @@ struct SongDetailView: View {
                                     .background(Color.greywireCopper.opacity(0.2))
                                     .foregroundStyle(Color.greywireCopper)
                                     .clipShape(RoundedRectangle(cornerRadius: 4))
+
+                                // Remove button (owner only)
+                                if viewModel.isOwner, let userId = collab.userId {
+                                    Button {
+                                        Task { await viewModel.removeCollaborator(userId: userId) }
+                                    } label: {
+                                        if viewModel.removingCollaboratorId == userId {
+                                            ProgressView()
+                                                .tint(Color.red)
+                                                .scaleEffect(0.7)
+                                        } else {
+                                            Image(systemName: "xmark.circle.fill")
+                                                .foregroundStyle(Color.greywireMuted)
+                                        }
+                                    }
+                                    .disabled(viewModel.removingCollaboratorId != nil)
+                                    .accessibilityIdentifier("remove-collaborator-\(userId)")
+                                }
+                            }
+                        }
+
+                        // Add collaborator (owner only)
+                        if viewModel.isOwner {
+                            Divider()
+                                .background(Color.greywireSurface2)
+                                .padding(.vertical, 4)
+
+                            HStack(spacing: 8) {
+                                TextField("@username", text: $viewModel.addCollaboratorHandle)
+                                    .textFieldStyle(GreywireTextFieldStyle())
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                                    .accessibilityIdentifier("add-collaborator-input")
+
+                                Picker("", selection: $viewModel.addCollaboratorRole) {
+                                    Text("Viewer").tag(CollaboratorRole.viewer)
+                                    Text("Editor").tag(CollaboratorRole.editor)
+                                }
+                                .pickerStyle(.menu)
+                                .tint(Color.greywireCopper)
+
+                                Button {
+                                    Task { await viewModel.addCollaborator() }
+                                } label: {
+                                    if viewModel.isAddingCollaborator {
+                                        ProgressView()
+                                            .tint(Color.greywireCopper)
+                                    } else {
+                                        Image(systemName: "plus.circle.fill")
+                                            .font(.title2)
+                                            .foregroundStyle(
+                                                viewModel.addCollaboratorHandle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                                    ? Color.greywireMuted
+                                                    : Color.greywireCopper
+                                            )
+                                    }
+                                }
+                                .disabled(viewModel.addCollaboratorHandle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isAddingCollaborator)
+                                .accessibilityIdentifier("add-collaborator-button")
                             }
                         }
                     }

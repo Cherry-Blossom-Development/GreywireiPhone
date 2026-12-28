@@ -1,4 +1,5 @@
 import SwiftUI
+import AVKit
 
 /// The Chat tab showing chat rooms and direct messages.
 struct ChatView: View {
@@ -614,19 +615,8 @@ private struct MessageBubble: View {
                 // Media content
                 if let imagePath = message.imagePath {
                     ChatImageView(path: imagePath)
-                } else if message.videoPath != nil {
-                    // Video placeholder (video playback not yet implemented)
-                    HStack(spacing: 4) {
-                        Image(systemName: "video")
-                            .font(.caption)
-                        Text("Video")
-                            .font(.greywireCaption)
-                    }
-                    .foregroundStyle(Color.greywireMuted)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.greywireSurface2)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                } else if let videoPath = message.videoPath {
+                    ChatVideoView(path: videoPath)
                 }
             }
 
@@ -803,6 +793,156 @@ private struct FullScreenImageView: View {
         }
         .onTapGesture {
             onDismiss()
+        }
+    }
+}
+
+// MARK: - Chat Video View
+
+private struct ChatVideoView: View {
+    let path: String
+    @State private var showFullScreen = false
+    @State private var thumbnail: UIImage?
+
+    private var videoURL: URL? {
+        if path.hasPrefix("http") {
+            return URL(string: path)
+        } else {
+            return URL(string: "\(Config.baseURL)\(path)")
+        }
+    }
+
+    var body: some View {
+        Button {
+            showFullScreen = true
+        } label: {
+            ZStack {
+                // Video thumbnail or placeholder
+                if let thumbnail {
+                    Image(uiImage: thumbnail)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: 200, height: 150)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                } else {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color.greywireSurface2)
+                        .frame(width: 200, height: 150)
+                }
+
+                // Play button overlay
+                Circle()
+                    .fill(Color.black.opacity(0.6))
+                    .frame(width: 50, height: 50)
+                    .overlay {
+                        Image(systemName: "play.fill")
+                            .font(.title2)
+                            .foregroundStyle(.white)
+                            .offset(x: 2)
+                    }
+            }
+        }
+        .buttonStyle(.plain)
+        .task {
+            await generateThumbnail()
+        }
+        .fullScreenCover(isPresented: $showFullScreen) {
+            if let url = videoURL {
+                FullScreenVideoView(url: url) {
+                    showFullScreen = false
+                }
+            }
+        }
+    }
+
+    private func generateThumbnail() async {
+        guard let url = videoURL else { return }
+
+        // Create authenticated request for video
+        guard let token = await KeychainManager.shared.getToken() else { return }
+
+        let headers = [
+            "Authorization": "Bearer \(token)",
+            "Cookie": "jwtToken=\(token)"
+        ]
+        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 400, height: 300)
+
+        do {
+            let cgImage = try await generator.image(at: .zero).image
+            await MainActor.run {
+                thumbnail = UIImage(cgImage: cgImage)
+            }
+        } catch {
+            // Thumbnail generation failed, use placeholder
+        }
+    }
+}
+
+// MARK: - Full Screen Video View
+
+private struct FullScreenVideoView: View {
+    let url: URL
+    let onDismiss: () -> Void
+
+    @State private var player: AVPlayer?
+    @State private var isPlaying = false
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            if let player {
+                VideoPlayer(player: player)
+                    .ignoresSafeArea()
+            } else {
+                ProgressView()
+                    .tint(Color.greywireCopper)
+            }
+
+            // Close button
+            VStack {
+                HStack {
+                    Spacer()
+                    Button(action: {
+                        player?.pause()
+                        onDismiss()
+                    }) {
+                        Image(systemName: "xmark")
+                            .font(.title2)
+                            .foregroundStyle(.white)
+                            .padding(12)
+                            .background(Color.black.opacity(0.5))
+                            .clipShape(Circle())
+                    }
+                    .padding()
+                }
+                Spacer()
+            }
+        }
+        .task {
+            await setupPlayer()
+        }
+        .onDisappear {
+            player?.pause()
+        }
+    }
+
+    private func setupPlayer() async {
+        guard let token = await KeychainManager.shared.getToken() else { return }
+
+        let headers = [
+            "Authorization": "Bearer \(token)",
+            "Cookie": "jwtToken=\(token)"
+        ]
+        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+        let playerItem = AVPlayerItem(asset: asset)
+
+        await MainActor.run {
+            player = AVPlayer(playerItem: playerItem)
+            player?.play()
         }
     }
 }

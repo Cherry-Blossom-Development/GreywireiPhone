@@ -611,12 +611,15 @@ private struct MessageBubble: View {
                         .foregroundStyle(Color.greywireText)
                 }
 
-                // Media indicator
-                if message.hasMedia {
+                // Media content
+                if let imagePath = message.imagePath {
+                    ChatImageView(path: imagePath)
+                } else if message.videoPath != nil {
+                    // Video placeholder (video playback not yet implemented)
                     HStack(spacing: 4) {
-                        Image(systemName: message.imagePath != nil ? "photo" : "video")
+                        Image(systemName: "video")
                             .font(.caption)
-                        Text(message.imagePath != nil ? "Image" : "Video")
+                        Text("Video")
                             .font(.greywireCaption)
                     }
                     .foregroundStyle(Color.greywireMuted)
@@ -667,6 +670,140 @@ private struct MessageBubble: View {
         let timeFormatter = DateFormatter()
         timeFormatter.dateFormat = "h:mm a"
         return timeFormatter.string(from: date)
+    }
+}
+
+// MARK: - Chat Image View
+
+private struct ChatImageView: View {
+    let path: String
+    @State private var showFullScreen = false
+
+    private var imageURL: URL? {
+        // Path may be a full URL or a relative path
+        if path.hasPrefix("http") {
+            return URL(string: path)
+        } else {
+            return URL(string: "\(Config.baseURL)\(path)")
+        }
+    }
+
+    var body: some View {
+        Button {
+            showFullScreen = true
+        } label: {
+            AsyncImage(url: imageURL) { phase in
+                switch phase {
+                case .empty:
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color.greywireSurface2)
+                        .frame(width: 200, height: 150)
+                        .overlay {
+                            ProgressView()
+                                .tint(Color.greywireCopper)
+                        }
+                case .success(let image):
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(maxWidth: 250, maxHeight: 200)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                case .failure:
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color.greywireSurface2)
+                        .frame(width: 200, height: 100)
+                        .overlay {
+                            VStack(spacing: 4) {
+                                Image(systemName: "photo")
+                                    .font(.title2)
+                                Text("Failed to load")
+                                    .font(.greywireCaption)
+                            }
+                            .foregroundStyle(Color.greywireMuted)
+                        }
+                @unknown default:
+                    EmptyView()
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .fullScreenCover(isPresented: $showFullScreen) {
+            FullScreenImageView(url: imageURL) {
+                showFullScreen = false
+            }
+        }
+    }
+}
+
+// MARK: - Full Screen Image View
+
+private struct FullScreenImageView: View {
+    let url: URL?
+    let onDismiss: () -> Void
+
+    @State private var scale: CGFloat = 1.0
+    @State private var lastScale: CGFloat = 1.0
+    @GestureState private var magnification: CGFloat = 1.0
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            AsyncImage(url: url) { phase in
+                switch phase {
+                case .success(let image):
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .scaleEffect(scale * magnification)
+                        .gesture(
+                            MagnifyGesture()
+                                .updating($magnification) { value, state, _ in
+                                    state = value.magnification
+                                }
+                                .onEnded { value in
+                                    scale = min(max(scale * value.magnification, 1.0), 4.0)
+                                }
+                        )
+                        .onTapGesture(count: 2) {
+                            withAnimation {
+                                scale = scale > 1.0 ? 1.0 : 2.0
+                            }
+                        }
+                case .failure:
+                    VStack(spacing: 8) {
+                        Image(systemName: "photo")
+                            .font(.largeTitle)
+                        Text("Failed to load image")
+                            .font(.greywireBody)
+                    }
+                    .foregroundStyle(Color.greywireMuted)
+                default:
+                    ProgressView()
+                        .tint(Color.greywireCopper)
+                }
+            }
+
+            // Close button
+            VStack {
+                HStack {
+                    Spacer()
+                    Button(action: onDismiss) {
+                        Image(systemName: "xmark")
+                            .font(.title2)
+                            .foregroundStyle(.white)
+                            .padding(12)
+                            .background(Color.black.opacity(0.5))
+                            .clipShape(Circle())
+                    }
+                    .padding()
+                }
+                Spacer()
+            }
+        }
+        .onTapGesture {
+            onDismiss()
+        }
     }
 }
 

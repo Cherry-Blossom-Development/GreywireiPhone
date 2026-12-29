@@ -322,6 +322,37 @@ actor APIClient {
         await delete("/api/chat/rooms/\(roomId)", authenticated: true)
     }
 
+    // MARK: - Room Invites
+
+    func getRoomInvites() async -> AuthResult<RoomInvitesResponse> {
+        await get("/api/chat/invites", authenticated: true)
+    }
+
+    func acceptRoomInvite(roomId: Int) async -> AuthResult<MessageResponse> {
+        await post("/api/chat/invites/\(roomId)/accept", body: EmptyBody(), authenticated: true)
+    }
+
+    func declineRoomInvite(roomId: Int) async -> AuthResult<MessageResponse> {
+        await post("/api/chat/invites/\(roomId)/decline", body: EmptyBody(), authenticated: true)
+    }
+
+    func getDiscoverableRooms() async -> AuthResult<DiscoverableRoomsResponse> {
+        await get("/api/chat/rooms/discoverable", authenticated: true)
+    }
+
+    func joinRoom(roomId: Int) async -> AuthResult<MessageResponse> {
+        await post("/api/chat/rooms/\(roomId)/join", body: EmptyBody(), authenticated: true)
+    }
+
+    func canCreateRoom() async -> AuthResult<CanCreateRoomResponse> {
+        await get("/api/auth/can/create_room", authenticated: true)
+    }
+
+    func inviteToRoom(roomId: Int, userId: Int) async -> AuthResult<MessageResponse> {
+        let body = RoomInviteRequest(userId: userId)
+        return await post("/api/chat/rooms/\(roomId)/invite", body: body, authenticated: true)
+    }
+
     func startDm(userId: Int) async -> AuthResult<StartDmResponse> {
         let body = StartDmRequest(userId: userId)
         return await post("/api/chat/dm", body: body, authenticated: true)

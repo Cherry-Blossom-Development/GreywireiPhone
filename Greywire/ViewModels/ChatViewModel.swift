@@ -30,11 +30,12 @@ final class ChatViewModel {
         isLoading = true
         errorMessage = nil
 
-        // Load rooms and DMs in parallel
+        // Load rooms, DMs, and invites in parallel
         async let roomsResult = APIClient.shared.getChatRooms()
         async let dmsResult = APIClient.shared.getDirectMessages()
+        async let invitesResult = APIClient.shared.getRoomInvites()
 
-        let (rr, dr) = await (roomsResult, dmsResult)
+        let (rr, dr, ir) = await (roomsResult, dmsResult, invitesResult)
 
         isLoading = false
 
@@ -60,6 +61,11 @@ final class ChatViewModel {
                 return
             }
             if errorMessage == nil { errorMessage = message }
+        }
+
+        // Process invites
+        if case .success(let response) = ir {
+            invites = response.invites
         }
     }
 
@@ -101,6 +107,97 @@ final class ChatViewModel {
         pendingDm = nil
     }
 
+    // MARK: - Room Invites
+
+    var invites: [RoomInvite] = []
+    var discoverableRooms: [ChatRoom]?
+    var showAddRoom = false
+    var canCreateRoom = false
+    var busyRoomId: Int?
+
+    func loadInvites() async {
+        let result = await APIClient.shared.getRoomInvites()
+        if case .success(let response) = result {
+            invites = response.invites
+        }
+    }
+
+    func acceptInvite(_ invite: RoomInvite) async -> ChatRoom? {
+        guard busyRoomId == nil else { return nil }
+        busyRoomId = invite.roomId
+
+        let result = await APIClient.shared.acceptRoomInvite(roomId: invite.roomId)
+        busyRoomId = nil
+
+        switch result {
+        case .success:
+            invites.removeAll { $0.roomId == invite.roomId }
+            // Reload rooms to get the new room
+            await load()
+            // Return the room that was just accepted
+            return rooms.first { $0.id == invite.roomId }
+        case .error(_, let unauthorized, _, _):
+            if unauthorized { sessionExpired = true }
+            return nil
+        }
+    }
+
+    func declineInvite(_ invite: RoomInvite) async {
+        guard busyRoomId == nil else { return }
+        busyRoomId = invite.roomId
+
+        let result = await APIClient.shared.declineRoomInvite(roomId: invite.roomId)
+        busyRoomId = nil
+
+        if case .success = result {
+            invites.removeAll { $0.roomId == invite.roomId }
+        } else if case .error(_, let unauthorized, _, _) = result, unauthorized {
+            sessionExpired = true
+        }
+    }
+
+    func toggleAddRoom() {
+        showAddRoom.toggle()
+        if showAddRoom && discoverableRooms == nil {
+            Task { await loadDiscoverable() }
+        }
+    }
+
+    func loadDiscoverable() async {
+        let result = await APIClient.shared.getDiscoverableRooms()
+        if case .success(let response) = result {
+            discoverableRooms = response.rooms
+        } else {
+            discoverableRooms = []
+        }
+    }
+
+    func joinRoom(_ room: ChatRoom) async -> ChatRoom? {
+        guard busyRoomId == nil else { return nil }
+        busyRoomId = room.id
+
+        let result = await APIClient.shared.joinRoom(roomId: room.id)
+        busyRoomId = nil
+
+        switch result {
+        case .success:
+            discoverableRooms?.removeAll { $0.id == room.id }
+            showAddRoom = false
+            await load()
+            return rooms.first { $0.id == room.id }
+        case .error(_, let unauthorized, _, _):
+            if unauthorized { sessionExpired = true }
+            return nil
+        }
+    }
+
+    func checkCreateRoomPermission() async {
+        let result = await APIClient.shared.canCreateRoom()
+        if case .success(let response) = result {
+            canCreateRoom = response.can
+        }
+    }
+
     // MARK: - Room Management
 
     var isCreatingRoom = false
@@ -109,6 +206,7 @@ final class ChatViewModel {
 
     func loadCurrentUser() async {
         currentUserHandle = await AuthService.shared.getStoredUsername()
+        await checkCreateRoomPermission()
     }
 
     func isRoomOwner(_ room: ChatRoom) -> Bool {

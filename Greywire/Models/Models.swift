@@ -395,6 +395,31 @@ struct StartDmResponse: Decodable, Sendable {
     let room: ChatRoom?
 }
 
+/// A pending room invite.
+struct RoomInvite: Decodable, Identifiable, Sendable {
+    var id: Int { roomId }
+    let roomId: Int
+    let roomName: String?
+    let roomDescription: String?
+    let invitedByHandle: String?
+}
+
+struct RoomInvitesResponse: Decodable, Sendable {
+    let invites: [RoomInvite]
+}
+
+struct DiscoverableRoomsResponse: Decodable, Sendable {
+    let rooms: [ChatRoom]
+}
+
+struct RoomInviteRequest: Encodable, Sendable {
+    let userId: Int
+}
+
+struct CanCreateRoomResponse: Decodable, Sendable {
+    let can: Bool
+}
+
 // MARK: - Sessions Models
 
 /// A recording session.

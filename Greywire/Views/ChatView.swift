@@ -129,14 +129,14 @@ struct ChatView: View {
 
     @ViewBuilder
     private var roomsContent: some View {
-        // Create room button
+        // Add room button (toggles discoverable rooms)
         Button {
-            showCreateRoom = true
+            viewModel.toggleAddRoom()
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: "plus")
+                Image(systemName: viewModel.showAddRoom ? "chevron.up" : "plus")
                     .font(.system(size: 16))
-                Text("Create a room")
+                Text("Add a room")
                     .font(.spaceGrotesk(16, weight: .medium))
             }
             .foregroundStyle(Color.greywireCopper)
@@ -147,9 +147,105 @@ struct ChatView: View {
                     .strokeBorder(Color.greywireCopper, lineWidth: 1)
             )
         }
-        .accessibilityIdentifier("create-room-button")
+        .accessibilityIdentifier("add-room-button")
+
+        // Discoverable rooms section (when expanded)
+        if viewModel.showAddRoom {
+            Spacer().frame(height: 12)
+
+            GreywireCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    // Create room button (only if user has permission)
+                    if viewModel.canCreateRoom {
+                        Button {
+                            showCreateRoom = true
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "plus.bubble")
+                                    .font(.system(size: 16))
+                                Text("Create a room")
+                                    .font(.spaceGrotesk(14, weight: .medium))
+                                Spacer()
+                            }
+                            .foregroundStyle(Color.greywireCopper)
+                        }
+                        .accessibilityIdentifier("create-room-button")
+
+                        if viewModel.discoverableRooms != nil && !(viewModel.discoverableRooms?.isEmpty ?? true) {
+                            Rectangle()
+                                .fill(Color.greywireLine)
+                                .frame(height: 1)
+                        }
+                    }
+
+                    // Discoverable rooms
+                    if let discoverable = viewModel.discoverableRooms {
+                        if discoverable.isEmpty {
+                            Text("No rooms to add. You're in every open room.")
+                                .font(.greywireBody)
+                                .foregroundStyle(Color.greywireMuted)
+                        } else {
+                            ForEach(discoverable) { room in
+                                DiscoverableRoomRow(
+                                    room: room,
+                                    isBusy: viewModel.busyRoomId == room.id,
+                                    isDisabled: viewModel.busyRoomId != nil
+                                ) {
+                                    Task {
+                                        if let joined = await viewModel.joinRoom(room) {
+                                            selectedRoom = joined
+                                        }
+                                    }
+                                }
+
+                                if room.id != discoverable.last?.id {
+                                    Rectangle()
+                                        .fill(Color.greywireLine)
+                                        .frame(height: 1)
+                                }
+                            }
+                        }
+                    } else {
+                        HStack {
+                            Spacer()
+                            ProgressView()
+                                .tint(Color.greywireCopper)
+                            Spacer()
+                        }
+                        .padding(.vertical, 8)
+                    }
+                }
+            }
+        }
 
         Spacer().frame(height: 16)
+
+        // Room invites section
+        if !viewModel.invites.isEmpty {
+            Eyebrow("\(viewModel.invites.count) room invite\(viewModel.invites.count == 1 ? "" : "s")")
+            Spacer().frame(height: 12)
+
+            ForEach(viewModel.invites) { invite in
+                RoomInviteCard(
+                    invite: invite,
+                    isBusy: viewModel.busyRoomId == invite.roomId,
+                    isDisabled: viewModel.busyRoomId != nil,
+                    onAccept: {
+                        Task {
+                            if let room = await viewModel.acceptInvite(invite) {
+                                selectedRoom = room
+                            }
+                        }
+                    },
+                    onDecline: {
+                        Task { await viewModel.declineInvite(invite) }
+                    }
+                )
+                .padding(.bottom, 8)
+            }
+
+            Spacer().frame(height: 16)
+        }
 
         if viewModel.rooms.isEmpty {
             emptyRoomsCard
@@ -345,6 +441,144 @@ private struct ChatRoomRow: View {
             }
         }
         .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Room Invite Card
+
+private struct RoomInviteCard: View {
+    let invite: RoomInvite
+    let isBusy: Bool
+    let isDisabled: Bool
+    let onAccept: () -> Void
+    let onDecline: () -> Void
+
+    var body: some View {
+        GreywireCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(Color.greywireSurface2)
+                        .frame(width: 44, height: 44)
+                        .overlay {
+                            Image(systemName: "bubble.left.and.bubble.right")
+                                .font(.system(size: 16))
+                                .foregroundStyle(Color.greywireMuted)
+                        }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(invite.roomName ?? "Chat Room")
+                            .font(.greywireTitle)
+                            .foregroundStyle(Color.greywireText)
+                            .lineLimit(1)
+
+                        if let handle = invite.invitedByHandle {
+                            Text("Invited by @\(handle)")
+                                .font(.greywireCaption)
+                                .foregroundStyle(Color.greywireMuted)
+                        }
+                    }
+
+                    Spacer()
+
+                    StatusPill(text: "Invite", dotColor: .greywireCopper)
+                }
+
+                if let desc = invite.roomDescription, !desc.isEmpty {
+                    Text(desc)
+                        .font(.greywireBody)
+                        .foregroundStyle(Color.greywireMuted)
+                        .lineLimit(2)
+                }
+
+                HStack(spacing: 12) {
+                    Button(action: onDecline) {
+                        Text("Decline")
+                            .font(.spaceGrotesk(14, weight: .medium))
+                            .foregroundStyle(Color.greywireMuted)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 36)
+                            .background(
+                                Capsule()
+                                    .strokeBorder(Color.greywireLine, lineWidth: 1)
+                            )
+                    }
+                    .disabled(isDisabled)
+                    .accessibilityIdentifier("decline-room-invite-\(invite.roomId)")
+
+                    Button(action: onAccept) {
+                        HStack {
+                            if isBusy {
+                                ProgressView()
+                                    .tint(Color.greywireOnCopper)
+                            } else {
+                                Text("Accept")
+                                    .font(.spaceGrotesk(14, weight: .medium))
+                            }
+                        }
+                        .foregroundStyle(Color.greywireOnCopper)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 36)
+                        .background(Capsule().fill(Color.greywireCopper))
+                    }
+                    .disabled(isDisabled)
+                    .accessibilityIdentifier("accept-room-invite-\(invite.roomId)")
+                }
+            }
+        }
+        .accessibilityIdentifier("room-invite-\(invite.roomId)")
+    }
+}
+
+// MARK: - Discoverable Room Row
+
+private struct DiscoverableRoomRow: View {
+    let room: ChatRoom
+    let isBusy: Bool
+    let isDisabled: Bool
+    let onJoin: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Circle()
+                .fill(Color.greywireSurface2)
+                .frame(width: 36, height: 36)
+                .overlay {
+                    Image(systemName: "bubble.left.and.bubble.right")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.greywireMuted)
+                }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(room.displayName)
+                    .font(.greywireTitle)
+                    .foregroundStyle(Color.greywireText)
+                    .lineLimit(1)
+
+                if let description = room.description, !description.isEmpty {
+                    Text(description)
+                        .font(.greywireCaption)
+                        .foregroundStyle(Color.greywireMuted)
+                        .lineLimit(2)
+                }
+            }
+
+            Spacer()
+
+            Button(action: onJoin) {
+                if isBusy {
+                    ProgressView()
+                        .tint(Color.greywireCopper)
+                } else {
+                    Text("Join")
+                        .font(.spaceGrotesk(14, weight: .medium))
+                        .foregroundStyle(Color.greywireCopper)
+                }
+            }
+            .disabled(isDisabled)
+            .accessibilityIdentifier("join-room-\(room.id)")
+        }
+        .padding(.vertical, 4)
     }
 }
 

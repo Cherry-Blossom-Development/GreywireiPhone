@@ -39,17 +39,43 @@ struct SessionUploadView: View {
 
                 Spacer().frame(height: 20)
 
-                // Name field
-                GreywireTextField(
-                    label: "Name",
-                    text: Binding(
-                        get: { viewModel.name },
-                        set: { viewModel.setName($0) }
-                    ),
-                    isEnabled: !viewModel.isUploading,
-                    placeholder: "Untitled Session"
-                )
-                .accessibilityIdentifier("session-name-input")
+                // Name field with suggestions
+                VStack(alignment: .leading, spacing: 8) {
+                    GreywireTextField(
+                        label: "Name",
+                        text: Binding(
+                            get: { viewModel.name },
+                            set: { viewModel.setName($0) }
+                        ),
+                        isEnabled: !viewModel.isUploading,
+                        placeholder: "Untitled Session"
+                    )
+                    .accessibilityIdentifier("session-name-input")
+
+                    // Suggestions dropdown
+                    if !viewModel.nameSuggestions.isEmpty {
+                        Menu {
+                            ForEach(viewModel.nameSuggestions, id: \.self) { suggestion in
+                                Button(suggestion) {
+                                    viewModel.name = suggestion
+                                    viewModel.nameTyped = true
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "lightbulb")
+                                    .font(.caption)
+                                Text("Suggestions")
+                                    .font(.greywireCaption)
+                                Image(systemName: "chevron.down")
+                                    .font(.caption2)
+                            }
+                            .foregroundStyle(Color.greywireCopper)
+                        }
+                        .disabled(viewModel.isUploading)
+                        .accessibilityIdentifier("name-suggestions-menu")
+                    }
+                }
 
                 Spacer().frame(height: 20)
 

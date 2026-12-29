@@ -6,6 +6,10 @@ import PhotosUI
 struct ChatView: View {
     @Bindable var viewModel: ChatViewModel
     @State private var selectedRoom: ChatRoom?
+    @State private var showCreateRoom = false
+    @State private var editingRoom: ChatRoom?
+    @State private var roomToDelete: ChatRoom?
+    @State private var showDeleteConfirm = false
     let onSessionExpired: () -> Void
 
     var body: some View {
@@ -57,6 +61,7 @@ struct ChatView: View {
             }
         }
         .task {
+            await viewModel.loadCurrentUser()
             await viewModel.load()
             viewModel.startLive()
         }
@@ -75,12 +80,77 @@ struct ChatView: View {
                 viewModel.clearPendingDm()
             }
         }
+        .sheet(isPresented: $showCreateRoom) {
+            ChatRoomFormSheet(
+                room: nil,
+                onSave: { name, description in
+                    Task {
+                        if let room = await viewModel.createRoom(name: name, description: description) {
+                            showCreateRoom = false
+                            selectedRoom = room
+                        }
+                    }
+                },
+                onCancel: { showCreateRoom = false }
+            )
+        }
+        .sheet(item: $editingRoom) { room in
+            ChatRoomFormSheet(
+                room: room,
+                onSave: { name, description in
+                    Task {
+                        if await viewModel.updateRoom(room, name: name, description: description) != nil {
+                            editingRoom = nil
+                        }
+                    }
+                },
+                onCancel: { editingRoom = nil }
+            )
+        }
+        .confirmationDialog(
+            "Delete this room?",
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let room = roomToDelete {
+                    Task { await viewModel.deleteRoom(room) }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            if let room = roomToDelete {
+                Text("'\(room.name ?? "This room")' will be deactivated. This can't be undone.")
+            }
+        }
     }
 
     // MARK: - Rooms Content
 
     @ViewBuilder
     private var roomsContent: some View {
+        // Create room button
+        Button {
+            showCreateRoom = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.system(size: 16))
+                Text("Create a room")
+                    .font(.spaceGrotesk(16, weight: .medium))
+            }
+            .foregroundStyle(Color.greywireCopper)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .background(
+                Capsule()
+                    .strokeBorder(Color.greywireCopper, lineWidth: 1)
+            )
+        }
+        .accessibilityIdentifier("create-room-button")
+
+        Spacer().frame(height: 16)
+
         if viewModel.rooms.isEmpty {
             emptyRoomsCard
         } else {
@@ -90,6 +160,22 @@ struct ChatView: View {
             ForEach(viewModel.rooms) { room in
                 ChatRoomRow(room: room) {
                     selectedRoom = room
+                }
+                .contextMenu {
+                    if viewModel.isRoomOwner(room) {
+                        Button {
+                            editingRoom = room
+                        } label: {
+                            Label("Edit Room", systemImage: "pencil")
+                        }
+
+                        Button(role: .destructive) {
+                            roomToDelete = room
+                            showDeleteConfirm = true
+                        } label: {
+                            Label("Delete Room", systemImage: "trash")
+                        }
+                    }
                 }
                 .padding(.bottom, 8)
             }
@@ -1063,5 +1149,92 @@ private struct VideoTransferable: Transferable {
             try FileManager.default.copyItem(at: received.file, to: tempURL)
             return Self(url: tempURL)
         }
+    }
+}
+
+// MARK: - Chat Room Form Sheet
+
+private struct ChatRoomFormSheet: View {
+    let room: ChatRoom?
+    let onSave: (String, String?) -> Void
+    let onCancel: () -> Void
+
+    @State private var name: String = ""
+    @State private var description: String = ""
+    @State private var isSaving = false
+
+    private var isEditing: Bool { room != nil }
+    private var canSave: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isSaving
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Spacer().frame(height: 8)
+
+                    // Name field
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Room Name")
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireMuted)
+                        TextField("Enter room name", text: $name)
+                            .textFieldStyle(GreywireTextFieldStyle())
+                            .accessibilityIdentifier("room-name-input")
+                    }
+
+                    // Description field
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Description (optional)")
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireMuted)
+                        TextField("What's this room about?", text: $description, axis: .vertical)
+                            .textFieldStyle(GreywireTextFieldStyle())
+                            .lineLimit(3...6)
+                            .accessibilityIdentifier("room-description-input")
+                    }
+
+                    Spacer().frame(height: 8)
+                }
+                .padding(.horizontal, 16)
+            }
+            .background(Color.greywireBg)
+            .navigationTitle(isEditing ? "Edit Room" : "Create Room")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color.greywireSurface, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        onCancel()
+                    }
+                    .foregroundStyle(Color.greywireMuted)
+                }
+
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        isSaving = true
+                        onSave(name, description.isEmpty ? nil : description)
+                    } label: {
+                        if isSaving {
+                            ProgressView()
+                                .tint(Color.greywireCopper)
+                        } else {
+                            Text(isEditing ? "Save" : "Create")
+                                .foregroundStyle(canSave ? Color.greywireCopper : Color.greywireMuted)
+                        }
+                    }
+                    .disabled(!canSave)
+                }
+            }
+            .onAppear {
+                if let room {
+                    name = room.name ?? ""
+                    description = room.description ?? ""
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }

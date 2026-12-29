@@ -100,6 +100,90 @@ final class ChatViewModel {
     func clearPendingDm() {
         pendingDm = nil
     }
+
+    // MARK: - Room Management
+
+    var isCreatingRoom = false
+    var isDeletingRoom = false
+    var currentUserHandle: String?
+
+    func loadCurrentUser() async {
+        currentUserHandle = await AuthService.shared.getStoredUsername()
+    }
+
+    func isRoomOwner(_ room: ChatRoom) -> Bool {
+        guard let handle = currentUserHandle, let ownerHandle = room.ownerHandle else { return false }
+        return handle.lowercased() == ownerHandle.lowercased()
+    }
+
+    func createRoom(name: String, description: String?) async -> ChatRoom? {
+        guard !isCreatingRoom else { return nil }
+
+        isCreatingRoom = true
+        errorMessage = nil
+
+        let result = await APIClient.shared.createChatRoom(name: name, description: description)
+
+        isCreatingRoom = false
+
+        switch result {
+        case .success(let room):
+            rooms.insert(room, at: 0)
+            return room
+        case .error(let message, let unauthorized, _, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = message
+            }
+            return nil
+        }
+    }
+
+    func updateRoom(_ room: ChatRoom, name: String, description: String?) async -> ChatRoom? {
+        errorMessage = nil
+
+        let result = await APIClient.shared.updateChatRoom(roomId: room.id, name: name, description: description)
+
+        switch result {
+        case .success(let updated):
+            if let idx = rooms.firstIndex(where: { $0.id == room.id }) {
+                rooms[idx] = updated
+            }
+            return updated
+        case .error(let message, let unauthorized, _, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = message
+            }
+            return nil
+        }
+    }
+
+    func deleteRoom(_ room: ChatRoom) async -> Bool {
+        guard !isDeletingRoom else { return false }
+
+        isDeletingRoom = true
+        errorMessage = nil
+
+        let result = await APIClient.shared.deleteChatRoom(roomId: room.id)
+
+        isDeletingRoom = false
+
+        switch result {
+        case .success:
+            rooms.removeAll { $0.id == room.id }
+            return true
+        case .error(let message, let unauthorized, _, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = message
+            }
+            return false
+        }
+    }
 }
 
 // MARK: - Chat Room Detail ViewModel

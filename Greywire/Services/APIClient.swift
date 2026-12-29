@@ -276,6 +276,52 @@ actor APIClient {
         await post("/api/chat/rooms/\(roomId)/mark-read", body: EmptyBody(), authenticated: true)
     }
 
+    // MARK: - Chat Room Management
+
+    func createChatRoom(name: String, description: String?) async -> AuthResult<ChatRoom> {
+        struct CreateRoomRequest: Encodable {
+            let name: String
+            let description: String?
+        }
+        struct CreateRoomResponse: Decodable {
+            let room: ChatRoom
+        }
+
+        let body = CreateRoomRequest(name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                                     description: description?.trimmingCharacters(in: .whitespacesAndNewlines))
+        let result: AuthResult<CreateRoomResponse> = await post("/api/chat/rooms", body: body, authenticated: true)
+        switch result {
+        case .success(let response):
+            return .success(response.room)
+        case .error(let message, let unauthorized, let requiresSubscription, let code):
+            return .error(message, unauthorized: unauthorized, requiresSubscription: requiresSubscription, code: code)
+        }
+    }
+
+    func updateChatRoom(roomId: Int, name: String, description: String?) async -> AuthResult<ChatRoom> {
+        struct UpdateRoomRequest: Encodable {
+            let name: String
+            let description: String?
+        }
+        struct UpdateRoomResponse: Decodable {
+            let room: ChatRoom
+        }
+
+        let body = UpdateRoomRequest(name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                                     description: description?.trimmingCharacters(in: .whitespacesAndNewlines))
+        let result: AuthResult<UpdateRoomResponse> = await put("/api/chat/rooms/\(roomId)", body: body, authenticated: true)
+        switch result {
+        case .success(let response):
+            return .success(response.room)
+        case .error(let message, let unauthorized, let requiresSubscription, let code):
+            return .error(message, unauthorized: unauthorized, requiresSubscription: requiresSubscription, code: code)
+        }
+    }
+
+    func deleteChatRoom(roomId: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/chat/rooms/\(roomId)", authenticated: true)
+    }
+
     func startDm(userId: Int) async -> AuthResult<StartDmResponse> {
         let body = StartDmRequest(userId: userId)
         return await post("/api/chat/dm", body: body, authenticated: true)

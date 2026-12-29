@@ -7,6 +7,8 @@ struct SessionsView: View {
     @State private var selectedSession: Session?
     @State private var selectedSessionIsMine = false
     @State private var showUpload = false
+    @State private var showRecord = false
+    @State private var recordedURL: URL?
     @State private var showCreateBand = false
     @State private var selectedBand: Band?
     @State private var showLyricLab = false
@@ -78,12 +80,24 @@ struct SessionsView: View {
             }
             .navigationDestination(isPresented: $showUpload) {
                 SessionUploadView(
+                    recordedURL: recordedURL,
                     onUploaded: { _ in
                         showUpload = false
+                        recordedURL = nil
                         viewModel.selectedSection = .mine
                         Task { await viewModel.load() }
                     },
                     onShowPaywall: onShowPaywall,
+                    onSessionExpired: onSessionExpired
+                )
+            }
+            .navigationDestination(isPresented: $showRecord) {
+                RecordSessionView(
+                    onRecorded: { url in
+                        recordedURL = url
+                        showRecord = false
+                        showUpload = true
+                    },
                     onSessionExpired: onSessionExpired
                 )
             }
@@ -157,21 +171,44 @@ struct SessionsView: View {
     }
 
     private var uploadButton: some View {
-        Button {
-            showUpload = true
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 16))
-                Text("Upload a recording")
-                    .font(.spaceGrotesk(16, weight: .medium))
+        HStack(spacing: 12) {
+            // Record button
+            Button {
+                showRecord = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 16))
+                    Text("Record")
+                        .font(.spaceGrotesk(16, weight: .medium))
+                }
+                .foregroundStyle(Color.greywireOnCopper)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(Capsule().fill(Color.greywireCopper))
             }
-            .foregroundStyle(Color.greywireOnCopper)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background(Capsule().fill(Color.greywireCopper))
+            .accessibilityIdentifier("record-button")
+
+            // Upload button
+            Button {
+                showUpload = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 16))
+                    Text("Upload")
+                        .font(.spaceGrotesk(16, weight: .medium))
+                }
+                .foregroundStyle(Color.greywireCopper)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(
+                    Capsule()
+                        .strokeBorder(Color.greywireCopper, lineWidth: 1)
+                )
+            }
+            .accessibilityIdentifier("upload-button")
         }
-        .accessibilityIdentifier("upload-button")
     }
 
     private var lyricLabCard: some View {

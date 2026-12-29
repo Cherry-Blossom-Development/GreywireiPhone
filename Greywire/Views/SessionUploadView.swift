@@ -8,6 +8,9 @@ struct SessionUploadView: View {
     @State private var showDatePicker = false
     @Environment(\.dismiss) private var dismiss
 
+    /// Optional pre-recorded file from RecordSessionView
+    var recordedURL: URL?
+
     let onUploaded: (Session?) -> Void
     let onShowPaywall: (String) -> Void
     let onSessionExpired: () -> Void
@@ -168,6 +171,10 @@ struct SessionUploadView: View {
         }
         .task {
             await viewModel.load()
+            // If a recording was passed in, set it as the picked file
+            if let recordedURL {
+                viewModel.setRecording(url: recordedURL)
+            }
         }
         .onChange(of: viewModel.sessionExpired) { _, expired in
             if expired {

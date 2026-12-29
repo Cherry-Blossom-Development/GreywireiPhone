@@ -49,6 +49,7 @@
 		883B1EF0D08C52B76172E44D /* SessionUploadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3111C98A2EB347E58965E46C /* SessionUploadView.swift */; };
 		8B6FC36368BA492E1CA9CEFB /* MyPedalsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86787E3F5D8FD03065FDFF1D /* MyPedalsViewModel.swift */; };
 		8F79708863293CFA7D6DD599 /* SocketManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD515BB5BF39A1AFD5E2F1FF /* SocketManager.swift */; };
+		91413558D22BBFFD46594F19 /* AudioRecorderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8EC545B3C1F08B3CA94CFB1 /* AudioRecorderService.swift */; };
 		928E39C2601CA3994F939928 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B4B671BFFCC75079921849 /* LoginView.swift */; };
 		A0465A4F1E5F1D78AE3E978A /* BandViewModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39EB67B1EC694C5260B63931 /* BandViewModels.swift */; };
 		A06EE9058E5541B963094ACC /* spacegrotesk_bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 06BE117E89F9E1824F2970D9 /* spacegrotesk_bold.ttf */; };
@@ -59,6 +60,7 @@
 		C0DBCFF24D8852FE13F7FE0E /* ForgotPasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 615DD7E0A1C821CDE7EF02C6 /* ForgotPasswordView.swift */; };
 		C5A73B05B273E85DE1E70C85 /* MusicBioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EFF3CD782D6753DD63698E /* MusicBioView.swift */; };
 		C5AAF2103530515D549046E8 /* TabViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82973A6B40D6E120FC16C577 /* TabViews.swift */; };
+		C856BA5465DB32C1C340C5A1 /* RecordSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E80A094233B88B9440297C5 /* RecordSessionView.swift */; };
 		CAC6D2B96E76117C60FB4FF7 /* EditLyricSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B5E4CA5E95C3243055B4FE /* EditLyricSheet.swift */; };
 		CDE6AF07E949D9420BFEC5D5 /* ProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8068C20C3275CBFF8F4DE0D /* ProfileViewModel.swift */; };
 		CF58D4AE4033E12898010A30 /* PromoteToSongSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2D3E674B067A9ECD2B59A01 /* PromoteToSongSheet.swift */; };
@@ -119,6 +121,7 @@
 		7275FB4429BD5909C49B3DD2 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		74A5847E416AE806043D49A7 /* ProfileInstrumentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInstrumentView.swift; sourceTree = "<group>"; };
 		78B48F6DBC00783C5806A05A /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
+		7E80A094233B88B9440297C5 /* RecordSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordSessionView.swift; sourceTree = "<group>"; };
 		7FCA3BD3C9FDC67DE052F22E /* ProfileInstrumentViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInstrumentViewModel.swift; sourceTree = "<group>"; };
 		81849E0F2C15DAC7AFF17722 /* AnalyticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsService.swift; sourceTree = "<group>"; };
 		82973A6B40D6E120FC16C577 /* TabViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabViews.swift; sourceTree = "<group>"; };
@@ -153,6 +156,7 @@
 		D525D333E9269ADFBA87F449 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		D64C3626349CE511D968D470 /* AddLyricSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddLyricSheet.swift; sourceTree = "<group>"; };
 		D7C8B518C93F0864CFBA6B98 /* LyricLabViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricLabViewModel.swift; sourceTree = "<group>"; };
+		D8EC545B3C1F08B3CA94CFB1 /* AudioRecorderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorderService.swift; sourceTree = "<group>"; };
 		D980A0A60C3C0514F5E2C4A2 /* FriendsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsViewModel.swift; sourceTree = "<group>"; };
 		DAD4B11DF890E7930C8B8116 /* SignupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignupView.swift; sourceTree = "<group>"; };
 		DBF2294205E96DACBB7114B2 /* ProfileEditViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditViewModel.swift; sourceTree = "<group>"; };
@@ -237,6 +241,7 @@
 				D2D3E674B067A9ECD2B59A01 /* PromoteToSongSheet.swift */,
 				9A75EE70DD072EA14CB241F9 /* QRScannerView.swift */,
 				323F60FA6F34748E56113269 /* QuickIdeaSheet.swift */,
+				7E80A094233B88B9440297C5 /* RecordSessionView.swift */,
 				5FB6A3437797455803264DC2 /* SessionsView.swift */,
 				3111C98A2EB347E58965E46C /* SessionUploadView.swift */,
 				C80134368F34AA44AFCBFA6B /* SettingsView.swift */,
@@ -324,6 +329,7 @@
 			children = (
 				81849E0F2C15DAC7AFF17722 /* AnalyticsService.swift */,
 				1336851263B4E10003492EAA /* APIClient.swift */,
+				D8EC545B3C1F08B3CA94CFB1 /* AudioRecorderService.swift */,
 				4E339E986576650C9E11F072 /* AuthService.swift */,
 				A7E7D6552AFA4F85CADD7DE7 /* KeychainManager.swift */,
 				BD515BB5BF39A1AFD5E2F1FF /* SocketManager.swift */,
@@ -426,6 +432,7 @@
 				DC05E8FECA4644485A12A133 /* APIClient.swift in Sources */,
 				5CCED74F4CB060AE02A0805E /* AddLyricSheet.swift in Sources */,
 				82506757E1D4FB6C857BA6B2 /* AnalyticsService.swift in Sources */,
+				91413558D22BBFFD46594F19 /* AudioRecorderService.swift in Sources */,
 				F07C12FF1966BD257A37C351 /* AuthService.swift in Sources */,
 				EE1A34B259382032CC20CF75 /* BandPageSetupView.swift in Sources */,
 				D27286BE5A7600032828809C /* BandPageSetupViewModel.swift in Sources */,
@@ -476,6 +483,7 @@
 				CF58D4AE4033E12898010A30 /* PromoteToSongSheet.swift in Sources */,
 				A511F755030D954D99052DA5 /* QRScannerView.swift in Sources */,
 				D29348F53ACAE49FF4D75D14 /* QuickIdeaSheet.swift in Sources */,
+				C856BA5465DB32C1C340C5A1 /* RecordSessionView.swift in Sources */,
 				883B1EF0D08C52B76172E44D /* SessionUploadView.swift in Sources */,
 				DE2D8525DD66C7972754D8FD /* SessionUploadViewModel.swift in Sources */,
 				352D19B3A93E879F46C90228 /* SessionsView.swift in Sources */,

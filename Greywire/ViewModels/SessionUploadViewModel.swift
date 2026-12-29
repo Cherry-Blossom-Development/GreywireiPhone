@@ -163,6 +163,34 @@ final class SessionUploadViewModel {
         }
     }
 
+    /// Set a recording file directly (from AudioRecorderService)
+    func setRecording(url: URL) {
+        isPreparing = true
+        errorMessage = nil
+
+        do {
+            // Get file size
+            let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+            let size = attrs[.size] as? Int64 ?? 0
+
+            if size > maxUploadBytes {
+                let mb = Int(size / (1024 * 1024))
+                isPreparing = false
+                errorMessage = "This recording is \(mb) MB, which is over the 100 MB limit."
+                return
+            }
+
+            let newFileName = "Recording"
+            self.fileName = newFileName
+            picked = PickedAudio(url: url, fileName: url.lastPathComponent, size: size)
+            isPreparing = false
+            fillName()
+        } catch {
+            isPreparing = false
+            errorMessage = "Couldn't access the recording"
+        }
+    }
+
     func setName(_ newName: String) {
         name = newName
         nameTyped = !newName.isEmpty

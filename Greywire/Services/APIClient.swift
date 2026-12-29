@@ -194,6 +194,75 @@ actor APIClient {
         return await post("/api/chat/rooms/\(roomId)/messages", body: body, authenticated: true)
     }
 
+    /// Send a chat message with media (image or video)
+    func sendChatMessageWithMedia(roomId: Int, message: String?, mediaData: Data, mimeType: String, filename: String) async -> AuthResult<ChatMessage> {
+        guard let token = await KeychainManager.shared.getToken() else {
+            return .error("Not signed in", unauthorized: true)
+        }
+
+        guard let url = URL(string: "\(Config.baseURL)/api/chat/rooms/\(roomId)/messages") else {
+            return .error("Invalid URL")
+        }
+
+        // Build multipart form data
+        let boundary = UUID().uuidString
+        var body = Data()
+
+        // Message field (optional)
+        if let message, !message.isEmpty {
+            body.append("--\(boundary)\r\n".data(using: .utf8)!)
+            body.append("Content-Disposition: form-data; name=\"message\"\r\n\r\n".data(using: .utf8)!)
+            body.append("\(message)\r\n".data(using: .utf8)!)
+        }
+
+        // Media field
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"media\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
+        body.append(mediaData)
+        body.append("\r\n".data(using: .utf8)!)
+        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("jwtToken=\(token)", forHTTPHeaderField: "Cookie")
+        request.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        request.setValue("greywire", forHTTPHeaderField: "X-Site")
+        request.httpBody = body
+        request.timeoutInterval = 120  // 2 minutes for upload
+
+        do {
+            let (data, response) = try await session.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse else {
+                return .error("Invalid response")
+            }
+
+            // Handle new token
+            if let newToken = httpResponse.value(forHTTPHeaderField: "X-New-Token") {
+                await KeychainManager.shared.saveToken(newToken)
+            }
+
+            if httpResponse.statusCode == 401 {
+                return .error("Session expired", unauthorized: true)
+            }
+
+            if httpResponse.statusCode >= 400 {
+                if let errorResponse = try? decoder.decode(ErrorResponse.self, from: data) {
+                    return .error(errorResponse.message ?? "Upload failed")
+                }
+                return .error("Upload failed")
+            }
+
+            let chatMessage = try decoder.decode(ChatMessage.self, from: data)
+            return .success(chatMessage)
+        } catch {
+            return .error("Couldn't send the message")
+        }
+    }
+
     func editChatMessage(roomId: Int, messageId: Int, message: String) async -> AuthResult<ChatMessage> {
         let body = SendMessageRequest(message: message)
         return await put("/api/chat/rooms/\(roomId)/messages/\(messageId)", body: body, authenticated: true)

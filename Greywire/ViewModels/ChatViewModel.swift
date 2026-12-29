@@ -238,6 +238,37 @@ final class ChatRoomViewModel {
         }
     }
 
+    func sendMessageWithMedia(data: Data, mimeType: String, filename: String) async {
+        guard !isSending else { return }
+
+        stopTyping()
+        isSending = true
+        errorMessage = nil
+
+        let text = messageText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let result = await APIClient.shared.sendChatMessageWithMedia(
+            roomId: room.id,
+            message: text.isEmpty ? nil : text,
+            mediaData: data,
+            mimeType: mimeType,
+            filename: filename
+        )
+
+        isSending = false
+
+        switch result {
+        case .success(let newMessage):
+            addMessages([newMessage])
+            messageText = ""
+        case .error(let message, let unauthorized, _, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                errorMessage = message
+            }
+        }
+    }
+
     // MARK: - Live Updates
 
     func startLive() {

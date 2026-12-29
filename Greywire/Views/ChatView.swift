@@ -1,5 +1,6 @@
 import SwiftUI
 import AVKit
+import PhotosUI
 
 /// The Chat tab showing chat rooms and direct messages.
 struct ChatView: View {
@@ -400,10 +401,14 @@ struct ChatRoomView: View {
                         viewModel.onDraftChanged(newValue)
                     }
                 ),
-                isSending: viewModel.isSending
-            ) {
-                Task { await viewModel.sendMessage() }
-            }
+                isSending: viewModel.isSending,
+                onSend: {
+                    Task { await viewModel.sendMessage() }
+                },
+                onMediaSelected: { data, mimeType, filename in
+                    Task { await viewModel.sendMessageWithMedia(data: data, mimeType: mimeType, filename: filename) }
+                }
+            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.greywireBg)
@@ -953,6 +958,14 @@ private struct MessageInputBar: View {
     @Binding var text: String
     let isSending: Bool
     let onSend: () -> Void
+    let onMediaSelected: (Data, String, String) -> Void  // data, mimeType, filename
+
+    @State private var selectedItem: PhotosPickerItem?
+    @State private var isProcessingMedia = false
+
+    private var canSend: Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isSending
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -960,7 +973,16 @@ private struct MessageInputBar: View {
                 .fill(Color.greywireLine)
                 .frame(height: 1)
 
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
+                // Media picker button
+                PhotosPicker(selection: $selectedItem, matching: .any(of: [.images, .videos])) {
+                    Image(systemName: "photo.on.rectangle")
+                        .font(.system(size: 22))
+                        .foregroundStyle(isSending || isProcessingMedia ? Color.greywireMuted : Color.greywireCopper)
+                }
+                .disabled(isSending || isProcessingMedia)
+                .accessibilityIdentifier("media-picker-button")
+
                 TextField("Message", text: $text, axis: .vertical)
                     .font(.greywireBody)
                     .foregroundStyle(Color.greywireText)
@@ -971,25 +993,75 @@ private struct MessageInputBar: View {
                     .lineLimit(1...5)
 
                 Button(action: onSend) {
-                    if isSending {
+                    if isSending || isProcessingMedia {
                         ProgressView()
                             .tint(Color.greywireCopper)
                             .frame(width: 36, height: 36)
                     } else {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 36))
-                            .foregroundStyle(
-                                text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                    ? Color.greywireMuted
-                                    : Color.greywireCopper
-                            )
+                            .foregroundStyle(canSend ? Color.greywireCopper : Color.greywireMuted)
                     }
                 }
-                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
+                .disabled(!canSend)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(Color.greywireSurface)
+        }
+        .onChange(of: selectedItem) { _, item in
+            guard let item else { return }
+            Task {
+                await processSelectedMedia(item)
+            }
+        }
+    }
+
+    @MainActor
+    private func processSelectedMedia(_ item: PhotosPickerItem) async {
+        isProcessingMedia = true
+
+        // Try loading as image first
+        if let data = try? await item.loadTransferable(type: Data.self) {
+            // Check if it's an image
+            if let image = UIImage(data: data),
+               let jpegData = image.jpegData(compressionQuality: 0.85) {
+                onMediaSelected(jpegData, "image/jpeg", "image.jpg")
+                isProcessingMedia = false
+                selectedItem = nil
+                return
+            }
+        }
+
+        // Try as video
+        if let movie = try? await item.loadTransferable(type: VideoTransferable.self) {
+            if let videoData = try? Data(contentsOf: movie.url) {
+                onMediaSelected(videoData, "video/mp4", "video.mp4")
+                // Clean up temp file
+                try? FileManager.default.removeItem(at: movie.url)
+                isProcessingMedia = false
+                selectedItem = nil
+                return
+            }
+        }
+
+        isProcessingMedia = false
+        selectedItem = nil
+    }
+}
+
+// MARK: - Video Transferable
+
+private struct VideoTransferable: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(contentType: .movie) { video in
+            SentTransferredFile(video.url)
+        } importing: { received in
+            let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
+            try FileManager.default.copyItem(at: received.file, to: tempURL)
+            return Self(url: tempURL)
         }
     }
 }

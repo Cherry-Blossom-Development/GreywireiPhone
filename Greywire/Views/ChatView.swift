@@ -737,6 +737,19 @@ struct ChatRoomView: View {
         .toolbarBackground(Color.greywireBg, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbar {
+            if room.type != "dm" && viewModel.isRoomOwner {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        viewModel.openInviteSheet()
+                    } label: {
+                        Image(systemName: "person.badge.plus")
+                            .foregroundStyle(Color.greywireCopper)
+                    }
+                    .accessibilityIdentifier("invite-people-button")
+                }
+            }
+        }
         .task {
             await viewModel.loadMessages()
             viewModel.startLive()
@@ -792,6 +805,13 @@ struct ChatRoomView: View {
                 onCancel: { viewModel.cancelReporting() },
                 onReport: { Task { await viewModel.confirmReport() } }
             )
+        }
+        // Invite people sheet
+        .sheet(isPresented: Binding(
+            get: { viewModel.showInviteSheet },
+            set: { if !$0 { viewModel.closeInviteSheet() } }
+        )) {
+            InvitePeopleSheet(viewModel: viewModel)
         }
     }
 }
@@ -892,6 +912,223 @@ private struct ReportMessageSheet: View {
             }
         }
         .presentationDetents([.medium])
+    }
+}
+
+// MARK: - Invite People Sheet
+
+private struct InvitePeopleSheet: View {
+    @Bindable var viewModel: ChatRoomViewModel
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                // Search input
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.body)
+                        .foregroundStyle(Color.greywireMuted)
+
+                    TextField("Search by name or username", text: Binding(
+                        get: { viewModel.inviteQuery },
+                        set: { viewModel.updateInviteQuery($0) }
+                    ))
+                    .font(.greywireBody)
+                    .foregroundStyle(Color.greywireText)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("invite-search-input")
+
+                    if !viewModel.inviteQuery.isEmpty {
+                        Button {
+                            viewModel.updateInviteQuery("")
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.body)
+                                .foregroundStyle(Color.greywireMuted)
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(Color.greywireSurface)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .padding()
+
+                // Success/error message
+                if let message = viewModel.inviteMessage {
+                    Text(message)
+                        .font(.greywireCaption)
+                        .foregroundStyle(message.starts(with: "Invited") ? Color.greywireSignal : Color.red)
+                        .padding(.horizontal)
+                        .padding(.bottom, 8)
+                }
+
+                // Content
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        // Friends section
+                        if let friends = viewModel.friends {
+                            let filtered = viewModel.filteredFriends
+                            if !filtered.isEmpty {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    Text("People you know")
+                                        .font(.greywireCaption)
+                                        .foregroundStyle(Color.greywireMuted)
+                                        .padding(.horizontal)
+
+                                    ForEach(filtered) { friend in
+                                        InvitePersonRow(
+                                            id: friend.id,
+                                            handle: friend.handle,
+                                            displayName: friend.displayName,
+                                            photoPath: friend.photoPath,
+                                            isInvited: viewModel.invitedIds.contains(friend.id),
+                                            isInviting: viewModel.isInviting,
+                                            onInvite: {
+                                                Task { await viewModel.invitePerson(id: friend.id, handle: friend.handle) }
+                                            }
+                                        )
+                                    }
+                                }
+                            } else if viewModel.inviteQuery.isEmpty && friends.isEmpty {
+                                Text("No friends yet. Add friends from the Friends tab.")
+                                    .font(.greywireBody)
+                                    .foregroundStyle(Color.greywireMuted)
+                                    .padding()
+                            }
+                        } else {
+                            HStack {
+                                Spacer()
+                                ProgressView()
+                                    .tint(Color.greywireCopper)
+                                Spacer()
+                            }
+                            .padding()
+                        }
+
+                        // Search results section
+                        if viewModel.inviteQuery.trimmingCharacters(in: .whitespaces).count >= 2 {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("Others on Greywire")
+                                    .font(.greywireCaption)
+                                    .foregroundStyle(Color.greywireMuted)
+                                    .padding(.horizontal)
+
+                                if viewModel.isSearching {
+                                    HStack {
+                                        Spacer()
+                                        ProgressView()
+                                            .tint(Color.greywireCopper)
+                                        Spacer()
+                                    }
+                                    .padding()
+                                } else if viewModel.searchResults.isEmpty {
+                                    Text("No other users found")
+                                        .font(.greywireBody)
+                                        .foregroundStyle(Color.greywireMuted)
+                                        .padding(.horizontal)
+                                } else {
+                                    ForEach(viewModel.searchResults) { user in
+                                        InvitePersonRow(
+                                            id: user.id,
+                                            handle: user.handle,
+                                            displayName: user.displayName,
+                                            photoPath: user.photoPath,
+                                            isInvited: viewModel.invitedIds.contains(user.id),
+                                            isInviting: viewModel.isInviting,
+                                            onInvite: {
+                                                Task { await viewModel.invitePerson(id: user.id, handle: user.handle) }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding(.bottom, 20)
+                }
+            }
+            .background(Color.greywireBg)
+            .navigationTitle("Invite People")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") {
+                        viewModel.closeInviteSheet()
+                    }
+                    .foregroundStyle(Color.greywireCopper)
+                }
+            }
+        }
+        .accessibilityIdentifier("invite-people-sheet")
+    }
+}
+
+// MARK: - Invite Person Row
+
+private struct InvitePersonRow: View {
+    let id: Int
+    let handle: String
+    let displayName: String
+    let photoPath: String?
+    let isInvited: Bool
+    let isInviting: Bool
+    let onInvite: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            // Avatar
+            if let photoPath {
+                let fullUrl = photoPath.hasPrefix("http") ? photoPath : "\(Config.baseURL)\(photoPath)"
+                AsyncImage(url: URL(string: fullUrl)) { image in
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Circle().fill(Color.greywireCopper)
+                }
+                .frame(width: 40, height: 40)
+                .clipShape(Circle())
+            } else {
+                Circle()
+                    .fill(Color.greywireCopper)
+                    .frame(width: 40, height: 40)
+                    .overlay {
+                        Text(String(handle.prefix(1)).uppercased())
+                            .font(.greywireCaption)
+                            .foregroundStyle(Color.greywireOnCopper)
+                    }
+            }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(displayName)
+                    .font(.greywireTitle)
+                    .foregroundStyle(Color.greywireText)
+                    .lineLimit(1)
+
+                Text("@\(handle)")
+                    .font(.greywireCaption)
+                    .foregroundStyle(Color.greywireMuted)
+            }
+
+            Spacer()
+
+            Button(action: onInvite) {
+                Text(isInvited ? "Invited" : "Invite")
+                    .font(.spaceGrotesk(14, weight: .medium))
+                    .foregroundStyle(isInvited ? Color.greywireMuted : Color.greywireCopper)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(
+                        Capsule()
+                            .strokeBorder(isInvited ? Color.greywireLine : Color.greywireCopper, lineWidth: 1)
+                    )
+            }
+            .disabled(isInvited || isInviting)
+            .accessibilityIdentifier("invite-user-\(id)")
+        }
+        .padding(.horizontal)
     }
 }
 

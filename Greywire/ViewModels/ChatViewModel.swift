@@ -320,6 +320,19 @@ final class ChatRoomViewModel {
     var reportReason: String = ""
     var isReporting = false
 
+    // MARK: - Invite People
+
+    var showInviteSheet = false
+    var friends: [Friend]?
+    var inviteQuery = ""
+    var searchResults: [FoundUser] = []
+    var invitedIds: Set<Int> = []
+    var inviteMessage: String?
+    var isSearching = false
+    var isInviting = false
+
+    private var searchTask: Task<Void, Never>?
+
     private var socketCancellable: AnyCancellable?
     private var stateCancellable: AnyCancellable?
     private var typingExpiry: [String: Task<Void, Never>] = [:]
@@ -696,6 +709,108 @@ final class ChatRoomViewModel {
                 sessionExpired = true
             } else {
                 errorMessage = msg
+            }
+        }
+    }
+
+    // MARK: - Invite People
+
+    /// Check if current user is the room owner
+    var isRoomOwner: Bool {
+        guard let handle = currentUserHandle, let ownerHandle = room.ownerHandle else { return false }
+        return handle.lowercased() == ownerHandle.lowercased()
+    }
+
+    func openInviteSheet() {
+        showInviteSheet = true
+        inviteQuery = ""
+        searchResults = []
+        invitedIds = []
+        inviteMessage = nil
+
+        // Load friends if not cached
+        if friends == nil {
+            Task { await loadFriends() }
+        }
+    }
+
+    func closeInviteSheet() {
+        showInviteSheet = false
+        searchTask?.cancel()
+    }
+
+    private func loadFriends() async {
+        let result = await APIClient.shared.getFriends()
+        if case .success(let response) = result {
+            friends = response.friends
+        } else {
+            friends = []
+        }
+    }
+
+    func updateInviteQuery(_ query: String) {
+        inviteQuery = query
+        searchTask?.cancel()
+
+        // Clear search results if query is too short
+        guard query.trimmingCharacters(in: .whitespaces).count >= 2 else {
+            searchResults = []
+            return
+        }
+
+        // Debounce search
+        searchTask = Task {
+            try? await Task.sleep(nanoseconds: 300_000_000) // 300ms
+            guard !Task.isCancelled else { return }
+            await searchUsers(query)
+        }
+    }
+
+    private func searchUsers(_ query: String) async {
+        isSearching = true
+
+        let result = await APIClient.shared.findUsers(query: query)
+
+        isSearching = false
+
+        if case .success(let response) = result {
+            // Filter out friends (they're shown in the friends section)
+            let friendIds = Set(friends?.map(\.id) ?? [])
+            searchResults = response.users.filter { !friendIds.contains($0.id) }
+        }
+    }
+
+    /// Filtered friends based on query
+    var filteredFriends: [Friend] {
+        guard let friends else { return [] }
+        let query = inviteQuery.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !query.isEmpty else { return friends }
+
+        return friends.filter { friend in
+            friend.handle.lowercased().contains(query) ||
+            friend.displayName.lowercased().contains(query)
+        }
+    }
+
+    func invitePerson(id: Int, handle: String) async {
+        guard !isInviting, !invitedIds.contains(id) else { return }
+
+        isInviting = true
+        inviteMessage = nil
+
+        let result = await APIClient.shared.inviteToRoom(roomId: room.id, userId: id)
+
+        isInviting = false
+
+        switch result {
+        case .success:
+            invitedIds.insert(id)
+            inviteMessage = "Invited @\(handle)"
+        case .error(let msg, let unauthorized, _, _):
+            if unauthorized {
+                sessionExpired = true
+            } else {
+                inviteMessage = msg
             }
         }
     }

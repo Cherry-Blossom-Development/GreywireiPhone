@@ -233,6 +233,9 @@ actor APIClient {
         request.httpBody = body
         request.timeoutInterval = 120  // 2 minutes for upload
 
+        // Capture the token used for this request
+        let requestToken = token
+
         do {
             let (data, response) = try await session.data(for: request)
 
@@ -240,9 +243,9 @@ actor APIClient {
                 return .error("Invalid response")
             }
 
-            // Handle new token
+            // Handle new token - only save if original token is still current
             if let newToken = httpResponse.value(forHTTPHeaderField: "X-New-Token") {
-                await KeychainManager.shared.saveToken(newToken)
+                await KeychainManager.shared.replaceToken(newToken, onlyOver: requestToken)
             }
 
             if httpResponse.statusCode == 401 {
@@ -515,6 +518,9 @@ actor APIClient {
         request.httpBody = body
         request.timeoutInterval = 120  // 2 minutes for upload
 
+        // Capture the token used for this request
+        let requestToken = token
+
         do {
             let (data, response) = try await session.data(for: request)
 
@@ -522,9 +528,9 @@ actor APIClient {
                 return .error("Invalid response")
             }
 
-            // Handle new token
+            // Handle new token - only save if original token is still current
             if let newToken = httpResponse.value(forHTTPHeaderField: "X-New-Token") {
-                await KeychainManager.shared.saveToken(newToken)
+                await KeychainManager.shared.replaceToken(newToken, onlyOver: requestToken)
             }
 
             if httpResponse.statusCode == 401 {
@@ -1023,6 +1029,9 @@ actor APIClient {
         request.httpBody = body
         request.timeoutInterval = 120
 
+        // Capture the token used for this request
+        let requestToken = token
+
         do {
             let (data, response) = try await session.data(for: request)
 
@@ -1030,9 +1039,9 @@ actor APIClient {
                 return .error("Invalid response")
             }
 
-            // Handle new token
+            // Handle new token - only save if original token is still current
             if let newToken = httpResponse.value(forHTTPHeaderField: "X-New-Token") {
-                await KeychainManager.shared.saveToken(newToken)
+                await KeychainManager.shared.replaceToken(newToken, onlyOver: requestToken)
             }
 
             if httpResponse.statusCode == 401 {
@@ -1079,6 +1088,9 @@ actor APIClient {
         request.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
         request.setValue("greywire", forHTTPHeaderField: "X-Site")
 
+        // Capture the token used for this request (for safe refresh later)
+        var requestToken: String?
+
         // Add auth headers if needed
         if authenticated {
             if let bearerToken = await KeychainManager.shared.getBearerToken() {
@@ -1086,6 +1098,7 @@ actor APIClient {
             }
             if let token = await KeychainManager.shared.getToken() {
                 request.setValue("jwtToken=\(token)", forHTTPHeaderField: "Cookie")
+                requestToken = token
             }
         }
 
@@ -1105,9 +1118,11 @@ actor APIClient {
                 return .error("Invalid response")
             }
 
-            // Check for token refresh
-            if let newToken = httpResponse.value(forHTTPHeaderField: "X-New-Token") {
-                await KeychainManager.shared.saveToken(newToken)
+            // Check for token refresh - only save if the original token is still current
+            // This prevents re-signing in after sign-out when a late response arrives
+            if let newToken = httpResponse.value(forHTTPHeaderField: "X-New-Token"),
+               let originalToken = requestToken {
+                await KeychainManager.shared.replaceToken(newToken, onlyOver: originalToken)
             }
 
             // Check status code

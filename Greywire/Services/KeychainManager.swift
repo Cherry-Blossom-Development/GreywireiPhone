@@ -18,6 +18,16 @@ actor KeychainManager {
         save(key: tokenKey, value: token)
     }
 
+    /// Replace the token only if the current token matches the expected value.
+    /// This prevents a race condition where a response arriving after sign-out
+    /// could re-sign the user in by saving a refreshed token.
+    func replaceToken(_ newToken: String, onlyOver expectedToken: String) {
+        guard let currentToken = getToken(), currentToken == expectedToken else {
+            return
+        }
+        save(key: tokenKey, value: newToken)
+    }
+
     func getToken() -> String? {
         get(key: tokenKey)
     }

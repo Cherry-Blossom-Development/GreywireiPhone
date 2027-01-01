@@ -20,7 +20,6 @@ Things to address later, gathered while building the app. When something here ge
 
 ## Release and infrastructure
 
-- **Push notifications.** Firebase isn't set up. Prosaurus registers device tokens on login and removes them on logout; do the same when notifications are needed.
 - **App Store listing**: app name, icon assets, screenshots, privacy policy.
 - **Version bumps**: `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `project.yml` (currently 1.0.0 / 1).
 

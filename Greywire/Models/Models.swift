@@ -896,6 +896,12 @@ struct AlternateEmailNotifyRequest: Encodable, Sendable {
     let enabled: Bool
 }
 
+// MARK: - Push Notification Models
+
+struct FcmTokenRequest: Encodable, Sendable {
+    let token: String
+}
+
 // MARK: - Lyric Lab Models
 
 enum SongStatus: String, Codable, CaseIterable, Sendable {

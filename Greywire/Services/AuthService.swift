@@ -26,6 +26,14 @@ actor AuthService {
             switch meResult {
             case .success(let me):
                 await KeychainManager.shared.saveUsername(me.username)
+
+                // Register FCM token for push notifications
+                await MainActor.run {
+                    Task {
+                        await PushNotificationManager.shared.registerTokenWithServer()
+                    }
+                }
+
                 return .success(me.userId)
             case .error:
                 // Login worked even if /me failed; return 0 as fallback
@@ -38,6 +46,13 @@ actor AuthService {
     }
 
     func logout() async {
+        // Unregister FCM token before clearing credentials
+        await MainActor.run {
+            Task {
+                await PushNotificationManager.shared.unregisterToken()
+            }
+        }
+
         // Clear locally first so the user is signed out even if the call fails
         await KeychainManager.shared.clearAll()
         await APIClient.shared.logout()

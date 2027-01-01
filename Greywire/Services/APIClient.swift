@@ -724,6 +724,20 @@ actor APIClient {
         await post("/api/profile/deletion-request", body: EmptyBody(), authenticated: true)
     }
 
+    // MARK: - Push Notifications
+
+    /// Register an FCM token for push notifications.
+    func registerFcmToken(_ token: String) async -> AuthResult<MessageResponse> {
+        let request = FcmTokenRequest(token: token)
+        return await post("/api/auth/fcm-token", body: request, authenticated: true)
+    }
+
+    /// Unregister the FCM token (on logout).
+    func unregisterFcmToken(_ token: String) async -> AuthResult<MessageResponse> {
+        let request = FcmTokenRequest(token: token)
+        return await delete("/api/auth/fcm-token", body: request, authenticated: true)
+    }
+
     // MARK: - Lyric Lab
 
     func getSongs() async -> AuthResult<SongsResponse> {
@@ -982,6 +996,10 @@ actor APIClient {
 
     private func delete<T: Decodable>(_ path: String, authenticated: Bool = false) async -> AuthResult<T> {
         await request(path, method: "DELETE", body: nil as EmptyBody?, authenticated: authenticated)
+    }
+
+    private func delete<T: Decodable, B: Encodable>(_ path: String, body: B, authenticated: Bool = false) async -> AuthResult<T> {
+        await request(path, method: "DELETE", body: body, authenticated: authenticated)
     }
 
     private func put<T: Decodable, B: Encodable>(_ path: String, body: B, authenticated: Bool = false) async -> AuthResult<T> {

@@ -1,11 +1,70 @@
 import SwiftUI
+import FirebaseCore
+import FirebaseMessaging
+
+// MARK: - App Delegate
+
+/// UIApplicationDelegate for handling Firebase and push notification setup.
+class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        // Initialize Firebase
+        FirebaseApp.configure()
+
+        // Configure push notification manager
+        Task { @MainActor in
+            PushNotificationManager.shared.configure()
+        }
+
+        return true
+    }
+
+    /// Called when APNs registration succeeds.
+    func application(
+        _ application: UIApplication,
+        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+    ) {
+        // Pass the APNs token to Firebase
+        Messaging.messaging().apnsToken = deviceToken
+
+        let tokenString = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
+        print("[Push] APNs device token: \(tokenString.prefix(20))...")
+    }
+
+    /// Called when APNs registration fails.
+    func application(
+        _ application: UIApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: Error
+    ) {
+        print("[Push] Failed to register for remote notifications: \(error)")
+    }
+}
+
+// MARK: - App
 
 @main
 struct GreywireApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .preferredColorScheme(.dark)
+                .task {
+                    // Request notification permissions on launch
+                    await PushNotificationManager.shared.requestPermissions()
+                }
+                .onChange(of: scenePhase) { _, newPhase in
+                    if newPhase == .active {
+                        // Clear notifications and badge when app becomes active
+                        Task { @MainActor in
+                            PushNotificationManager.shared.clearAllNotifications()
+                        }
+                    }
+                }
         }
     }
 }

@@ -10,6 +10,9 @@ packages:
   SocketIO:
     url: https://github.com/socketio/socket.io-client-swift
     exactVersion: 16.1.1
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 11.0.0
 
 settings:
   base:
@@ -28,9 +31,14 @@ targets:
     dependencies:
       - package: SocketIO
         product: SocketIO
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseMessaging
     settings:
       base:
         INFOPLIST_FILE: Greywire/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Greywire/Greywire.entitlements
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: NO

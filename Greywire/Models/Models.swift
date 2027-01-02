@@ -1341,6 +1341,145 @@ struct SetBandPageSongsRequest: Encodable, Sendable {
     }
 }
 
+// MARK: - Sounds Models
+
+/// Parameter type for pedal controls.
+enum ParameterType: String, Codable, Sendable {
+    case knob       // Continuous 0-10 value
+    case toggle     // On/off boolean
+    case selector   // Multi-position switch
+}
+
+/// A single parameter definition for a pedal.
+struct ParameterDefinition: Codable, Sendable {
+    let key: String             // "gain", "tone", "mix", etc.
+    let displayName: String     // "Gain", "Tone", "Mix"
+    let type: ParameterType     // knob, toggle, selector
+    let minValue: Double?       // For knobs: 0.0
+    let maxValue: Double?       // For knobs: 10.0
+    let options: [String]?      // For selectors: ["clean", "crunch", "high"]
+}
+
+/// A pedal definition with its parameter definitions.
+struct PedalDefinition: Codable, Identifiable, Sendable {
+    let id: Int
+    let model: String           // "flashover", "tap_changer", etc.
+    let displayName: String     // "Flashover", "Tap Changer", etc.
+    let parameters: [ParameterDefinition]
+}
+
+struct PedalDefinitionsResponse: Decodable, Sendable {
+    let pedals: [PedalDefinition]
+}
+
+/// A parameter value that can be a number, boolean, or string.
+enum ParameterValue: Codable, Sendable, Hashable {
+    case number(Double)
+    case boolean(Bool)
+    case string(String)
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let boolValue = try? container.decode(Bool.self) {
+            self = .boolean(boolValue)
+        } else if let doubleValue = try? container.decode(Double.self) {
+            self = .number(doubleValue)
+        } else if let stringValue = try? container.decode(String.self) {
+            self = .string(stringValue)
+        } else {
+            throw DecodingError.typeMismatch(
+                ParameterValue.self,
+                DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "Expected number, boolean, or string")
+            )
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .number(let value):
+            try container.encode(value)
+        case .boolean(let value):
+            try container.encode(value)
+        case .string(let value):
+            try container.encode(value)
+        }
+    }
+
+    /// Get the value as a Double (for knobs).
+    var doubleValue: Double? {
+        if case .number(let value) = self { return value }
+        return nil
+    }
+
+    /// Get the value as a Bool (for toggles).
+    var boolValue: Bool? {
+        if case .boolean(let value) = self { return value }
+        return nil
+    }
+
+    /// Get the value as a String (for selectors).
+    var stringValue: String? {
+        if case .string(let value) = self { return value }
+        return nil
+    }
+}
+
+/// Settings for a single pedal within a sound.
+struct PedalSettings: Codable, Sendable, Hashable {
+    let pedalModel: String      // "flashover", "switchyard", etc.
+    var enabled: Bool           // Whether this pedal is active in the sound
+    var parameters: [String: ParameterValue]  // key -> value
+}
+
+/// A user's saved sound preset.
+struct Sound: Codable, Identifiable, Hashable, Sendable {
+    let id: Int
+    var name: String
+    var description: String?
+    var pedalSettings: [PedalSettings]
+    let createdAt: String?
+    let updatedAt: String?
+
+    var formattedDate: String {
+        guard let dateStr = updatedAt ?? createdAt else { return "" }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: dateStr) {
+            let displayFormatter = DateFormatter()
+            displayFormatter.dateStyle = .medium
+            displayFormatter.timeStyle = .none
+            return displayFormatter.string(from: date)
+        }
+        return ""
+    }
+
+    /// Get the active pedal models for display.
+    var activePedals: [String] {
+        pedalSettings.filter { $0.enabled }.map { $0.pedalModel }
+    }
+}
+
+struct SoundsResponse: Decodable, Sendable {
+    let sounds: [Sound]
+}
+
+struct SoundResponse: Decodable, Sendable {
+    let sound: Sound
+}
+
+struct CreateSoundRequest: Encodable, Sendable {
+    let name: String
+    let description: String?
+    let pedalSettings: [PedalSettings]
+}
+
+struct UpdateSoundRequest: Encodable, Sendable {
+    let name: String?
+    let description: String?
+    let pedalSettings: [PedalSettings]?
+}
+
 // MARK: - Auth Result
 
 enum AuthResult<T: Sendable>: Sendable {

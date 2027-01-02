@@ -8,7 +8,9 @@ Things to address later, gathered while building the app. When something here ge
 
 ## Greywire features
 
-- **The real app features**: setlists, sounds, and talking to Switchyard (the website describes the phone setting up setlists and sounds that Switchyard stores). These are the core of the app and still need design.
+- **Setlists**: let members create setlists that group sounds for different songs/sections. Will sync to Switchyard once hardware is ready.
+- **Switchyard integration**: Bluetooth/Wi-Fi connection to the Switchyard pedal to sync sounds and setlists. Currently the sounds feature stores presets in the cloud; hardware integration is future work.
+- **Sounds - Android parity**: implement the sounds feature in GreywireAndroid to match the iOS implementation.
 
 ## Billing
 

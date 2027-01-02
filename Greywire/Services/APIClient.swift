@@ -738,6 +738,40 @@ actor APIClient {
         return await delete("/api/auth/fcm-token", body: request, authenticated: true)
     }
 
+    // MARK: - Sounds
+
+    /// Get all pedal definitions with their parameters.
+    func getPedalDefinitions() async -> AuthResult<PedalDefinitionsResponse> {
+        await get("/api/greywire/sounds/pedals", authenticated: true)
+    }
+
+    /// Get all sounds for the current user.
+    func getSounds() async -> AuthResult<SoundsResponse> {
+        await get("/api/greywire/sounds", authenticated: true)
+    }
+
+    /// Get a single sound with full settings.
+    func getSound(id: Int) async -> AuthResult<SoundResponse> {
+        await get("/api/greywire/sounds/\(id)", authenticated: true)
+    }
+
+    /// Create a new sound.
+    func createSound(name: String, description: String?, pedalSettings: [PedalSettings]) async -> AuthResult<SoundResponse> {
+        let request = CreateSoundRequest(name: name, description: description, pedalSettings: pedalSettings)
+        return await post("/api/greywire/sounds", body: request, authenticated: true)
+    }
+
+    /// Update a sound.
+    func updateSound(id: Int, name: String?, description: String?, pedalSettings: [PedalSettings]?) async -> AuthResult<SoundResponse> {
+        let request = UpdateSoundRequest(name: name, description: description, pedalSettings: pedalSettings)
+        return await put("/api/greywire/sounds/\(id)", body: request, authenticated: true)
+    }
+
+    /// Delete a sound.
+    func deleteSound(id: Int) async -> AuthResult<MessageResponse> {
+        await delete("/api/greywire/sounds/\(id)", authenticated: true)
+    }
+
     // MARK: - Lyric Lab
 
     func getSongs() async -> AuthResult<SongsResponse> {

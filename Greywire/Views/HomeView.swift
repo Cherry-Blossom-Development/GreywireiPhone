@@ -47,6 +47,39 @@ struct HomeView: View {
                     Spacer().frame(height: 16)
                     MembershipCard(viewModel: viewModel)
                         .accessibilityIdentifier("membership-card")
+
+                    // My Sounds card (members only)
+                    if viewModel.membership?.member == true {
+                        Spacer().frame(height: 16)
+                        NavigationLink {
+                            SoundsView(onSessionExpired: onSessionExpired)
+                        } label: {
+                            GreywireCard {
+                                HStack {
+                                    Image(systemName: "waveform")
+                                        .font(.title2)
+                                        .foregroundStyle(Color.greywireCopper)
+                                        .frame(width: 40)
+
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("My Sounds")
+                                            .font(.greywireTitle)
+                                            .foregroundStyle(Color.greywireText)
+                                        Text("Save and manage your pedal presets")
+                                            .font(.greywireCaption)
+                                            .foregroundStyle(Color.greywireMuted)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption)
+                                        .foregroundStyle(Color.greywireMuted)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("sounds-card")
+                    }
+
                     Spacer().frame(height: 40)
 
                     // Main Pedals
